@@ -82,6 +82,7 @@ def run_cycle(simulated_time: Optional[datetime] = None) -> Dict[str, Any]:
     if not MarketClock.is_market_open(now):
         return {
             "status": "SKIPPED_OUTSIDE_MARKET_HOURS",
+            "execution_status": "MARKET_CLOSED",
             "market_clock": clock,
             "executed_trades_count": 0,
         }
@@ -91,6 +92,7 @@ def run_cycle(simulated_time: Optional[datetime] = None) -> Dict[str, Any]:
     if not predictions:
         return {
             "status": "SKIPPED_NO_LOCKED_FORECAST",
+            "execution_status": "NO_LOCKED_FORECAST",
             "market_date": trade_date,
             "market_clock": clock,
             "executed_trades_count": 0,

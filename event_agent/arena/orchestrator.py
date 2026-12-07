@@ -231,6 +231,12 @@ class ArenaOrchestrator:
             flow_by_key[f"{proposal.agent_id}:{proposal.symbol}:{proposal.sequence}"] = flow_dict
 
             rejections = [evaluation.rejection_reason] if not evaluation.is_approved else []
+            reporting_status = (
+                "AGENT AI STATUS: AVAILABLE\nAI THESIS: GENERATED\nDETERMINISTIC SCREEN: PASSED"
+                if evaluation.is_approved
+                else f"AGENT AI STATUS: AVAILABLE\nAI THESIS: GENERATED\nDETERMINISTIC SCREEN: REJECTED\nREASON: {evaluation.rejection_reason}"
+            )
+            reporting_status += f"\nDAY_TRADER_FLOW: {flow_result.status}"
             decisions_log.append({
                 "market_date": market_date,
                 "snapshot_id": snapshot_id,
@@ -247,11 +253,7 @@ class ArenaOrchestrator:
                 "agent_ai_status": "AVAILABLE",
                 "ai_thesis": "GENERATED",
                 "deterministic_screen": "PASSED" if evaluation.is_approved else "REJECTED",
-                "reporting_status": (
-                    "AGENT AI STATUS: AVAILABLE\nAI THESIS: GENERATED\nDETERMINISTIC SCREEN: PASSED"
-                    if evaluation.is_approved
-                    else f"AGENT AI STATUS: AVAILABLE\nAI THESIS: GENERATED\nDETERMINISTIC SCREEN: REJECTED\nREASON: {evaluation.rejection_reason}"
-                ),
+                "reporting_status": reporting_status,
                 "day_trader_flow_status": flow_result.status,
             })
 
