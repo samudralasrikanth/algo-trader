@@ -1450,11 +1450,12 @@ function renderDayTraderFlow() {
   if (explanationEl) explanationEl.innerHTML = `<strong>What is happening:</strong> ${safe(reason)}`;
 
   if (latestEl) {
+    const latestReason = String(decision.reason || decision.rejections?.[0] || 'No decision reason recorded.').slice(0, 220);
     latestEl.innerHTML = `
       <div>
         <div class="day-trader-latest-label">LATEST CANDIDATE</div>
         <div class="day-trader-latest-title">${safe(decision.action || 'NO_TRADE')} · ${safe(symbol)}</div>
-        <div class="day-trader-latest-reason">${safe((decision.reason || decision.rejections?.[0] || 'No decision reason recorded.').slice(0, 220))}</div>
+        <div class="day-trader-latest-reason">${safe(latestReason)}</div>
       </div>
       <a class="day-trader-latest-link" href="#/trades" onclick="navigate('trades')">See execution ledger →</a>
     `;
