@@ -280,6 +280,18 @@ exports.handler = async (event, context) => {
 
       if (thesisRows && thesisRows.length > 0) {
         try { activeThesis = JSON.parse(thesisRows[0].log_summary); } catch (_) {}
+        if (
+          activeThesis &&
+          activeThesis.valid_until &&
+          !Number.isNaN(new Date(activeThesis.valid_until).getTime()) &&
+          new Date(activeThesis.valid_until).getTime() <= now.getTime()
+        ) {
+          activeThesis = {
+            ...activeThesis,
+            status: "EXPIRED",
+            expired_at: activeThesis.valid_until,
+          };
+        }
       }
     } catch (e) {
       dbStatus = `ERROR: ${e.message}`;
