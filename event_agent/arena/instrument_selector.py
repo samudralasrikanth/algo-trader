@@ -186,6 +186,19 @@ class InstrumentSelector:
                 sequence,
             )
 
+        # A locked forecast is research input, not an executable quote.  When
+        # the intraday worker has explicitly evaluated quote availability, a
+        # missing live quote must block the entry rather than silently trading
+        # at yesterday's forecast baseline.
+        execution_source = stock_data.get("execution_price_source") or stock_data.get("price_source")
+        if execution_source and execution_source != "LIVE_QUOTE":
+            return self._build_no_trade(
+                thesis,
+                f"LIVE_QUOTE_REQUIRED: Execution quote source is {execution_source}; forecast price cannot be used for entry.",
+                snapshot_id,
+                sequence,
+            )
+
         # Gate 0.1: Hard TradeGuard Invariant — Base Price Freshness & Causal Ordering
         # A trade proposal must never use a prediction baseline whose market timestamp is older
         # than the allowable decision-time freshness window. Must reject with STALE_BASE_PRICE.

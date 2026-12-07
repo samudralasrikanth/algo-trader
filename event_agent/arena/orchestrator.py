@@ -41,6 +41,7 @@ from .models import (
 )
 from .multi_agent_broker import MultiAgentBroker
 from .risk_engine import RiskEngine
+from .day_trader_flow import evaluate_day_trader_flow
 from ..storage.ledger import (
     save_agent_portfolio,
     save_agent_position,
@@ -145,6 +146,8 @@ class ArenaOrchestrator:
         trade_evaluations: List[Tuple[ProposedTrade, RiskEvaluation]] = []
         approved_trades: List[ProposedTrade] = []
         decisions_log: List[Dict[str, Any]] = []
+        day_trader_flow: List[Dict[str, Any]] = []
+        flow_by_key: Dict[str, Dict[str, Any]] = {}
 
         for proposal in all_proposals_list:
             if proposal.action == TradeAction.NO_TRADE:
@@ -209,6 +212,24 @@ class ArenaOrchestrator:
                 )
             trade_evaluations.append((proposal, evaluation))
 
+            flow_clock = dict(clock_status)
+            if force_execute:
+                # Test/simulation cycles intentionally bypass the wall-clock
+                # gate in RiskEngine.  Keep that same explicit scope here,
+                # while scheduled/cloud cycles remain clock-gated.
+                flow_clock["can_accept_orders"] = True
+                flow_clock["status_reason"] = "FORCE_EXECUTE_SIMULATION"
+            flow_result = evaluate_day_trader_flow(
+                proposal=proposal,
+                stock_data=market_snapshot.get("stocks", {}).get(proposal.symbol),
+                evaluation=evaluation,
+                market_clock=flow_clock,
+                now=simulated_time or datetime.now(timezone.utc),
+            )
+            flow_dict = flow_result.to_dict()
+            day_trader_flow.append(flow_dict)
+            flow_by_key[f"{proposal.agent_id}:{proposal.symbol}:{proposal.sequence}"] = flow_dict
+
             rejections = [evaluation.rejection_reason] if not evaluation.is_approved else []
             decisions_log.append({
                 "market_date": market_date,
@@ -231,6 +252,7 @@ class ArenaOrchestrator:
                     if evaluation.is_approved
                     else f"AGENT AI STATUS: AVAILABLE\nAI THESIS: GENERATED\nDETERMINISTIC SCREEN: REJECTED\nREASON: {evaluation.rejection_reason}"
                 ),
+                "day_trader_flow_status": flow_result.status,
             })
 
             if evaluation.is_approved and evaluation.adjusted_quantity > 0:
@@ -243,6 +265,19 @@ class ArenaOrchestrator:
         execution_failures = []
         for trade, eval_obj in trade_evaluations:
             if execute_trades and eval_obj.is_approved and eval_obj.adjusted_quantity > 0 and trade.action != TradeAction.NO_TRADE:
+                flow_dict = flow_by_key.get(f"{trade.agent_id}:{trade.symbol}:{trade.sequence}")
+                if flow_dict and flow_dict.get("status") != "READY":
+                    flow_failures = [
+                        stage for stage in flow_dict.get("stages", [])
+                        if stage.get("status") == "BLOCK"
+                    ]
+                    execution_failures.append({
+                        "agent_id": trade.agent_id,
+                        "symbol": trade.symbol,
+                        "reason": "DAY_TRADER_FLOW_BLOCKED",
+                        "stages": flow_failures,
+                    })
+                    continue
                 if trade.instrument.instrument_type == InstrumentType.OPTION and trade.strategy is None:
                     # Never route an option using the underlying equity price.
                     execution_failures.append({
@@ -318,7 +353,7 @@ class ArenaOrchestrator:
 
 
         # 10. Generate Nifty 50 Modelled Option Chain and AI Strategies
-        nifty_spot = stock_prices.get("NIFTY50", 25481.30)
+        nifty_spot = stock_prices.get("NIFTY50") or stock_prices.get("^NSEI") or 25481.30
         nifty_chain = OptionsPricingEngine.build_option_chain(
             underlying="NIFTY 50",
             spot_price=nifty_spot,
@@ -415,6 +450,7 @@ class ArenaOrchestrator:
             "executed_trades_count": len(executed_trades_info),
             "executed_trades": executed_trades_info,
             "execution_failures": execution_failures,
+            "day_trader_flow": day_trader_flow,
             "triggered_exits": triggered_exits,
             "option_chain": nifty_chain.to_dict(),
             "recommended_options_strategies": recommended_options_strategies,

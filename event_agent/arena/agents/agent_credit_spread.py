@@ -248,10 +248,32 @@ class AgentCreditSpread(BaseAgent):
 
         # 5. Underlying NIFTY Spot Price & Option Chain
         index_data = stocks.get("^NSEI") or stocks.get("NIFTY50")
-        if index_data:
-            nifty_spot = float(index_data.get("base_price", 25000.0))
-        else:
-            nifty_spot = 25000.0
+        if market_snapshot.get("live_quote_enforced") and (
+            not index_data or index_data.get("price_source") != "LIVE_QUOTE"
+        ):
+            return [
+                self.create_no_trade_proposal(
+                    reason="LIVE_INDEX_QUOTE_REQUIRED: Credit spread entries cannot use a synthetic NIFTY spot price.",
+                    snapshot_id=snapshot_id,
+                    confidence=70.0,
+                )
+            ]
+        nifty_spot = float((index_data or {}).get("base_price", 0.0))
+        if nifty_spot <= 0:
+            if not market_snapshot.get("live_quote_enforced"):
+                # Deterministic snapshots used by offline simulations may not
+                # carry an index row.  Keep those simulations reproducible;
+                # the scheduled path always sets live_quote_enforced and is
+                # fail-closed above.
+                nifty_spot = 25481.30
+            else:
+                return [
+                    self.create_no_trade_proposal(
+                        reason="LIVE_INDEX_QUOTE_REQUIRED: NIFTY spot is invalid.",
+                        snapshot_id=snapshot_id,
+                        confidence=70.0,
+                    )
+                ]
 
         iv = float(regime.get("implied_volatility", vix / 100.0 if vix > 0 else 0.15))
         chain, _ = self.option_provider.get_chain(

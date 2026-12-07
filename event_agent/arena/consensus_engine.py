@@ -133,7 +133,11 @@ class ConsensusEngine:
                 "sector": meta.get("sector", "Diversified"),
                 "beta": float(meta.get("beta", 1.0)),
                 "base_price": base_price,
+                "base_price_timestamp": pred.get("base_price_timestamp") if pred else None,
+                "max_price_age_seconds": float(pred.get("max_price_age_seconds", 300.0)) if pred else 300.0,
+                "quote_unavailable": bool(pred.get("quote_unavailable", False)) if pred else False,
                 "price_source": price_source,
+                "execution_price_source": price_source,
                 "predicted_1d_pct": pred_1d_pct,
                 "conviction": conviction,
                 "volatility_5d": vol_5d,
@@ -162,7 +166,11 @@ class ConsensusEngine:
                     "sector": p_data.get("sector", "Index"),
                     "beta": 1.0,
                     "base_price": float(p_data.get("base_price", 25000.0)),
+                    "base_price_timestamp": p_data.get("base_price_timestamp"),
+                    "max_price_age_seconds": float(p_data.get("max_price_age_seconds", 300.0)),
+                    "quote_unavailable": bool(p_data.get("quote_unavailable", False)),
                     "price_source": p_data.get("execution_price_source", "PREDICTION_INPUT"),
+                    "execution_price_source": p_data.get("execution_price_source", "PREDICTION_INPUT"),
                     "predicted_1d_pct": float(p_data.get("predicted_1d_pct", 0.0)),
                     "conviction": float(p_data.get("conviction", 60.0)),
                     "volatility_5d": 0.14,
@@ -188,6 +196,14 @@ class ConsensusEngine:
 
         # Compute Nifty 50 fundamental breadth and regime
         fund_breadth = FundamentalScoreEngine.compute_market_breadth_and_regime(fund_snapshots_map)
+        # A live intraday run carries an explicit quote source on its locked
+        # predictions.  This flag lets specialised agents distinguish the
+        # production path from deterministic/unit-test snapshots without
+        # weakening the live-quote invariant.
+        live_quote_enforced = any(
+            p.get("execution_price_source") in ("LIVE_QUOTE", "NO_LIVE_QUOTE")
+            for p in (predictions or [])
+        )
 
         return {
             "snapshot_id": snapshot_hash,
@@ -198,6 +214,7 @@ class ConsensusEngine:
             "fundamental_regime": fund_breadth["fundamental_regime"],
             "stocks": stocks,
             "universe_count": len(stocks),
+            "live_quote_enforced": live_quote_enforced,
         }
 
     @staticmethod
