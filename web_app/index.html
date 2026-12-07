@@ -198,7 +198,7 @@
       <!-- ================================================================= -->
       <!-- VIEW: OVERVIEW (EXECUTIVE HOMEPAGE)                                -->
       <!-- ================================================================= -->
-      <div id="view-overview" class="view-panel active">
+      <div id="view-overview" class="view-panel active overview-simplified">
         
         <!-- TOP TACTICAL TELEMETRY STRIP (Dynamic Risk Engine + Central AI Market View + Phase) -->
         <section class="telemetry-strip" id="telemetry-strip">
@@ -229,6 +229,30 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <!-- DAY-TRADER FLOW: the primary explanation of what the system is doing -->
+        <section class="day-trader-command" id="day-trader-flow" aria-labelledby="day-trader-flow-title">
+          <div class="day-trader-command-head">
+            <div>
+              <div class="day-trader-kicker">PAPER TRADING WORKFLOW</div>
+              <h1 id="day-trader-flow-title">Day Trader Flow</h1>
+              <p>Every candidate moves through these seven checks. A trade is placed only when all required checks are green.</p>
+            </div>
+            <div class="day-trader-state" id="day-trader-state">
+              <span class="day-trader-state-dot"></span>
+              <div>
+                <strong id="day-trader-state-title">CHECKING STATUS</strong>
+                <span id="day-trader-state-detail">Reading the latest cycle...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-trader-explanation" id="day-trader-explanation"></div>
+
+          <div class="day-trader-stages" id="day-trader-stages" aria-label="Day trader workflow stages"></div>
+
+          <div class="day-trader-latest" id="day-trader-latest"></div>
         </section>
 
         <!-- METRIC METADATA MATRIX (Above-The-Fold 6-Card Institutional KPI Grid) -->

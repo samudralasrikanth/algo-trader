@@ -103,6 +103,232 @@ body {
   }
 }
 
+/* ========================================================================
+   Day Trader Flow — simple primary home screen
+   ======================================================================== */
+.overview-simplified .metric-matrix,
+.overview-simplified .terminal-workbench-layout {
+  display: none;
+}
+
+.day-trader-command {
+  margin: 18px 0 32px;
+  padding: 28px;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border, #d9e2f0);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(20, 45, 80, 0.07);
+}
+
+.day-trader-command-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border-subtle, #e7edf5);
+}
+
+.day-trader-kicker {
+  color: var(--primary, #006398);
+  font: 700 11px/1.2 'JetBrains Mono', monospace;
+  letter-spacing: .13em;
+}
+
+.day-trader-command h1 {
+  margin: 7px 0 6px;
+  color: var(--text-primary, #15171a);
+  font: 800 32px/1.05 'Hanken Grotesk', sans-serif;
+  letter-spacing: -.03em;
+}
+
+.day-trader-command-head p {
+  margin: 0;
+  max-width: 650px;
+  color: var(--text-secondary, #586579);
+  font-size: 14px;
+}
+
+.day-trader-state {
+  min-width: 205px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f5f8fc;
+  border: 1px solid #dbe5f1;
+  border-radius: 10px;
+}
+
+.day-trader-state-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+  background: #9aa8b8;
+}
+
+.day-trader-state.pass .day-trader-state-dot { background: #0b9b6e; }
+.day-trader-state.block .day-trader-state-dot { background: #d14343; }
+.day-trader-state.warn .day-trader-state-dot { background: #d58a16; }
+
+.day-trader-state strong,
+.day-trader-state span {
+  display: block;
+}
+
+.day-trader-state strong {
+  color: var(--text-primary, #15171a);
+  font: 800 12px/1.3 'JetBrains Mono', monospace;
+}
+
+.day-trader-state-detail {
+  margin-top: 3px;
+  color: var(--text-muted, #778499);
+  font-size: 11px;
+}
+
+.day-trader-explanation {
+  margin: 20px 0 22px;
+  padding: 14px 16px;
+  color: #34445a;
+  background: #f5f9ff;
+  border-left: 4px solid var(--primary, #006398);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.day-trader-explanation strong { color: #152941; }
+
+.day-trader-stages {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(108px, 1fr));
+  gap: 8px;
+}
+
+.day-trader-stage {
+  position: relative;
+  min-height: 150px;
+  padding: 14px 12px;
+  background: #fbfcfe;
+  border: 1px solid #dfe7f0;
+  border-radius: 10px;
+}
+
+.day-trader-stage:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  top: 51px;
+  right: -13px;
+  z-index: 2;
+  color: #9aa9bb;
+  background: var(--bg-surface, #fff);
+  font-size: 18px;
+}
+
+.day-trader-stage.pass { border-color: #a6ddc9; background: #f3fcf8; }
+.day-trader-stage.block { border-color: #f0b8b8; background: #fff7f7; }
+.day-trader-stage.warn { border-color: #edd19b; background: #fffaf0; }
+
+.day-trader-stage-number {
+  color: #718096;
+  font: 700 10px/1 'JetBrains Mono', monospace;
+}
+
+.day-trader-stage-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  margin: 12px 0 10px;
+  color: #355b83;
+  background: #e6f0fb;
+  border-radius: 8px;
+  font: 800 12px 'JetBrains Mono', monospace;
+}
+
+.day-trader-stage.pass .day-trader-stage-icon { color: #087653; background: #d9f5e9; }
+.day-trader-stage.block .day-trader-stage-icon { color: #b12e2e; background: #fde2e2; }
+.day-trader-stage.warn .day-trader-stage-icon { color: #98630f; background: #ffedc2; }
+
+.day-trader-stage h3 {
+  margin: 0 0 6px;
+  color: #192536;
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.day-trader-stage-status {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: #54708d;
+  font: 800 10px/1 'JetBrains Mono', monospace;
+  letter-spacing: .04em;
+}
+
+.day-trader-stage.pass .day-trader-stage-status { color: #087653; }
+.day-trader-stage.block .day-trader-stage-status { color: #b12e2e; }
+.day-trader-stage.warn .day-trader-stage-status { color: #98630f; }
+
+.day-trader-stage p {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.day-trader-latest {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px;
+  align-items: center;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle, #e7edf5);
+}
+
+.day-trader-latest-label {
+  margin-bottom: 5px;
+  color: #718096;
+  font: 700 10px 'JetBrains Mono', monospace;
+  letter-spacing: .08em;
+}
+
+.day-trader-latest-title {
+  color: #172337;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.day-trader-latest-reason {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.day-trader-latest-link {
+  color: var(--primary, #006398);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 980px) {
+  .day-trader-stages { grid-template-columns: repeat(4, minmax(130px, 1fr)); }
+  .day-trader-stage:nth-child(4)::after { display: none; }
+}
+
+@media (max-width: 640px) {
+  .day-trader-command { padding: 18px; }
+  .day-trader-command-head { display: block; }
+  .day-trader-state { margin-top: 18px; }
+  .day-trader-command h1 { font-size: 28px; }
+  .day-trader-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-trader-stage::after { display: none !important; }
+  .day-trader-latest { grid-template-columns: 1fr; }
+}
+
 /* 1. Stitch Institutional Top Header (Screen 5bbea71045434e189ed0f2426779d132) */
 .terminal-top-header {
   position: sticky;

@@ -1344,6 +1344,123 @@ function renderTerminalDataHealthBox() {
   `;
 }
 
+// -----------------------------------------------------------------------------
+// Day Trader Flow — plain-language execution story for the home screen
+// -----------------------------------------------------------------------------
+function renderDayTraderFlow() {
+  const stagesEl = document.getElementById('day-trader-stages');
+  const stateEl = document.getElementById('day-trader-state');
+  const stateTitleEl = document.getElementById('day-trader-state-title');
+  const stateDetailEl = document.getElementById('day-trader-state-detail');
+  const explanationEl = document.getElementById('day-trader-explanation');
+  const latestEl = document.getElementById('day-trader-latest');
+  if (!stagesEl) return;
+
+  const arena = DATA.arena || {};
+  const clock = arena.market_clock || {};
+  const decisions = Array.isArray(arena.decisions) ? arena.decisions : [];
+  const fills = Array.isArray(arena.executed_trades) ? arena.executed_trades : [];
+  const recordedFlow = Array.isArray(arena.day_trader_flow) ? arena.day_trader_flow : [];
+  const decision = decisions.find(d => d.action && d.action !== 'NO_TRADE') || decisions[0] || {};
+  const symbol = decision.symbol || 'No candidate yet';
+  const isClosed = clock.can_accept_orders === false || clock.is_trading_allowed === false;
+  const riskBlocked = decision.risk_approved === 0 || (decision.rejections || []).length > 0;
+  const hasFill = fills.length > 0;
+
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+
+  const recordedStages = recordedFlow[0]?.stages || [];
+  const recordedByName = Object.fromEntries(recordedStages.map(stage => [stage.name, stage]));
+  const stageText = (name, fallbackStatus, fallbackReason, fallbackDetail) => {
+    const recorded = recordedByName[name];
+    const rawStatus = recorded?.status || fallbackStatus;
+    const normalized = rawStatus === 'PASS' ? 'pass' : (rawStatus === 'BLOCK' ? 'block' : 'warn');
+    return {
+      status: normalized,
+      label: rawStatus === 'PASS' ? 'PASSED' : (rawStatus === 'BLOCK' ? 'STOPPED' : 'WAITING'),
+      reason: recorded?.reason || fallbackReason,
+      detail: recorded?.details ? Object.entries(recorded.details).slice(0, 2).map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`).join(' · ') : fallbackDetail
+    };
+  };
+
+  const stageDefinitions = [
+    {
+      number: '01', icon: '1', title: 'Setup',
+      ...stageText('SETUP', decisions.length ? 'PASS' : 'BLOCK', decisions.length ? 'A locked market forecast was loaded.' : 'No locked forecast is available.', `${decisions.length} candidate decision${decisions.length === 1 ? '' : 's'} recorded`)
+    },
+    {
+      number: '02', icon: '2', title: 'Entry',
+      ...stageText('ENTRY', decision.action === 'NO_TRADE' ? 'BLOCK' : 'WARN', decision.action === 'NO_TRADE' ? 'The agent did not request an entry.' : 'A candidate entry was selected; the live-quote check is shown in the execution log.', decision.action ? `${decision.action} ${symbol}` : 'Waiting for an agent decision')
+    },
+    {
+      number: '03', icon: '3', title: 'Exit plan',
+      ...stageText('EXIT_PLAN', decision.action === 'NO_TRADE' ? 'WARN' : 'PASS', decision.action === 'NO_TRADE' ? 'No position means no exits are needed.' : 'Stop-loss and target are attached before execution.', decision.stop_loss || decision.target ? 'Stop and target recorded' : 'Exit values not present in this snapshot')
+    },
+    {
+      number: '04', icon: '4', title: 'Replay',
+      ...stageText('TIME_MACHINE', 'WARN', 'Replay is deliberately shown as waiting until verified 5-minute candle history is attached.', 'No synthetic backtest result is used')
+    },
+    {
+      number: '05', icon: '5', title: 'Budget',
+      ...stageText('BUDGET', decision.risk_approved === 1 ? 'PASS' : 'WARN', decision.risk_approved === 1 ? 'The risk engine returned a tradable size.' : 'Sizing cannot become an order while the risk gate is stopped.', 'Quantity is confirmed by the cloud cycle')
+    },
+    {
+      number: '06', icon: '6', title: 'Risk',
+      ...stageText('RISK', riskBlocked ? 'BLOCK' : 'PASS', riskBlocked ? ((decision.rejections || [])[0] || 'Central risk gate stopped the candidate.') : 'Central risk gate approved the candidate.', decision.risk_approved === 1 ? 'Approved' : 'Not approved')
+    },
+    {
+      number: '07', icon: '7', title: 'Broker',
+      ...stageText('BROKER', hasFill ? 'PASS' : 'BLOCK', hasFill ? 'Paper broker recorded a fill.' : (isClosed ? 'Market is closed; no order can be accepted.' : 'No paper fill is recorded for this cycle.'), hasFill ? `${fills.length} paper fill${fills.length === 1 ? '' : 's'}` : 'No order created')
+    }
+  ];
+
+  stagesEl.innerHTML = stageDefinitions.map(stage => `
+    <article class="day-trader-stage ${stage.status}">
+      <div class="day-trader-stage-number">${stage.number}</div>
+      <div class="day-trader-stage-icon">${stage.icon}</div>
+      <h3>${safe(stage.title)}</h3>
+      <span class="day-trader-stage-status">${safe(stage.label)}</span>
+      <p>${safe(stage.detail || stage.reason)}</p>
+    </article>
+  `).join('');
+
+  let state = 'warn';
+  let stateTitle = 'NO ORDER YET';
+  let stateDetail = 'The flow is waiting for a valid paper execution.';
+  if (hasFill) {
+    state = 'pass'; stateTitle = 'PAPER ORDER FILLED'; stateDetail = `${fills.length} simulated fill${fills.length === 1 ? '' : 's'} recorded`;
+  } else if (isClosed) {
+    state = 'warn'; stateTitle = 'MARKET CLOSED'; stateDetail = clock.status_reason || 'Outside the NSE order window';
+  } else if (riskBlocked) {
+    state = 'block'; stateTitle = 'TRADE STOPPED'; stateDetail = 'The central risk gate did not approve the candidate';
+  }
+  if (stateEl) stateEl.className = `day-trader-state ${state}`;
+  if (stateTitleEl) stateTitleEl.textContent = stateTitle;
+  if (stateDetailEl) stateDetailEl.textContent = stateDetail;
+
+  const reason = hasFill
+    ? 'The broker recorded a paper fill after the flow completed.'
+    : isClosed
+      ? 'Nothing is broken: the broker is intentionally closed outside the NSE order window.'
+      : riskBlocked
+        ? `The candidate reached the risk step, then stopped: ${decision.rejections?.[0] || 'risk approval was not returned.'}`
+        : 'The system is still evaluating candidates; no fill has been recorded yet.';
+  if (explanationEl) explanationEl.innerHTML = `<strong>What is happening:</strong> ${safe(reason)}`;
+
+  if (latestEl) {
+    latestEl.innerHTML = `
+      <div>
+        <div class="day-trader-latest-label">LATEST CANDIDATE</div>
+        <div class="day-trader-latest-title">${safe(decision.action || 'NO_TRADE')} · ${safe(symbol)}</div>
+        <div class="day-trader-latest-reason">${safe((decision.reason || decision.rejections?.[0] || 'No decision reason recorded.').slice(0, 220))}</div>
+      </div>
+      <a class="day-trader-latest-link" href="#/trades" onclick="navigate('trades')">See execution ledger →</a>
+    `;
+  }
+}
+
 function initOrderQuickslip() {
   const sym = document.getElementById('qs-symbol');
   const margin = document.getElementById('qs-margin');
@@ -1450,6 +1567,7 @@ function renderOverviewPage() {
   // 1. Institutional Terminal Layout Renderers (V3.6.2)
   renderMarketRibbon();
   renderTacticalStrip();
+  renderDayTraderFlow();
   renderMetricMatrix();
   renderStrategyHeroCard();
   renderEvidencePanel();
