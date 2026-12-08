@@ -41,6 +41,10 @@ on:
         description: 'Run with test trade fixture (for weekend / market-closed testing)'
         required: false
         default: 'false'
+      force_regenerate:
+        description: 'Regenerate the report for this date, bypassing the existing-report guard'
+        required: false
+        default: 'false'
 
 concurrency:
   group: nexus-daily-report-${{ github.ref }}
@@ -166,6 +170,9 @@ jobs:
           if [ "${{ inputs.test_fixture }}" = "true" ]; then
             EXTRA_ARGS="--test-fixture"
           fi
+          if [ "${{ inputs.force_regenerate }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --force"
+          fi
           python3 -m event_agent.jobs.daily_report \
             --scheduled-date "${{ inputs.scheduled_date }}" \
             --invocation-id "${{ inputs.invocation_id }}" \
@@ -194,4 +201,7 @@ jobs:
           path: |
             data/reports/
             data/job_runs.db
+            web_app/reports/audio/
+            web_app/reports/videos/
+            web_app/reports/thumbnails/
           retention-days: 14

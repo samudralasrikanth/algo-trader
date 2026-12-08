@@ -39,5 +39,5 @@ jobs:
           NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || 'f5474525-5305-4487-b0d8-e5b66d0566cb' }}
         run: |
           if [ -n "$NETLIFY_AUTH_TOKEN" ]; then
-            npx -y netlify-cli deploy --dir=web_app --site "$NETLIFY_SITE_ID" --prod --no-build || true
+            npx -y netlify-cli deploy --dir=web_app --site "$NETLIFY_SITE_ID" --prod --no-build
           fi

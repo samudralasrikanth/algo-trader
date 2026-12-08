@@ -72,7 +72,7 @@ def run_postmarket_audit_cycle(target_date_str: Optional[str] = None):
             records_stored=0,
             log_summary=summary,
         )
-        return
+        return "SKIPPED"
     
     night_preds = get_active_night_predictions(target_trade_date=target_date_str)
     
@@ -88,7 +88,7 @@ def run_postmarket_audit_cycle(target_date_str: Optional[str] = None):
             records_stored=0,
             log_summary=summary,
         )
-        return
+        return "FAILED"
         
     print(f"[*] Auditing {len(night_preds)} predictions against real market outcomes...\n")
     
@@ -200,13 +200,16 @@ def run_postmarket_audit_cycle(target_date_str: Optional[str] = None):
     for i, rec in enumerate(summary["refactoring_priorities"][:4], 1):
         print(f" {i}. {rec}")
     print()
+    return job_status
 
 
 def main():
     parser = argparse.ArgumentParser(description="Nifty 50 Post-Market Audit & Attribution Runner")
     parser.add_argument("--date", type=str, default=None, help="Target trade date to audit (YYYY-MM-DD)")
     args = parser.parse_args()
-    run_postmarket_audit_cycle(target_date_str=args.date)
+    status = run_postmarket_audit_cycle(target_date_str=args.date)
+    if status in ("FAILED", "PARTIAL_SUCCESS"):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

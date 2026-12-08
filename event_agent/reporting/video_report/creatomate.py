@@ -21,6 +21,7 @@ import json
 import logging
 import math
 import os
+import platform
 import shutil
 import subprocess
 import tempfile
@@ -1121,9 +1122,20 @@ print(asset.duration.seconds)
 
         # Encode frames
         temp_raw_video = f"/tmp/nexus_raw_video_{report_date}.mp4"
-        fourcc = cv2.VideoWriter_fourcc(*"avc1")
-        writer = cv2.VideoWriter(temp_raw_video, fourcc, fps, (width, height))
-        if not writer.isOpened():
+        codec_order = ("avc1", "mp4v") if platform.system() == "Darwin" else ("mp4v", "avc1")
+        writer = None
+        selected_codec = None
+        for codec in codec_order:
+            fourcc = cv2.VideoWriter_fourcc(*codec)
+            candidate = cv2.VideoWriter(temp_raw_video, fourcc, fps, (width, height))
+            if candidate.isOpened():
+                writer = candidate
+                selected_codec = codec
+                break
+            candidate.release()
+            if os.path.exists(temp_raw_video):
+                os.remove(temp_raw_video)
+        if writer is None:
             if downloaded_audio and os.path.exists(downloaded_audio):
                 os.remove(downloaded_audio)
             return VideoRenderResult(
@@ -1131,6 +1143,7 @@ print(asset.duration.seconds)
                 provider="nexus_local_engine",
                 error_message="The local video encoder could not be opened.",
             )
+        logger.info("Local video writer opened using %s", selected_codec)
 
         # Small pastel paper scraps drift around the margins, echoing the
         # floating journal notes on the site without covering the session text.
@@ -1204,7 +1217,13 @@ print(asset.duration.seconds)
                 )
             if shutil.which("ffmpeg"):
                 try:
-                    cmd = ["ffmpeg", "-y", "-i", temp_raw_video, "-i", resolved_audio, "-c:v", "copy", "-c:a", "aac", "-shortest", dated_path]
+                    cmd = [
+                        "ffmpeg", "-y", "-i", temp_raw_video, "-i", resolved_audio,
+                        "-map", "0:v:0", "-map", "1:a:0",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+                        "-shortest", "-movflags", "+faststart", dated_path,
+                    ]
                     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     mux_success = os.path.exists(dated_path) and os.path.getsize(dated_path) > 1000
                 except Exception as fe:
@@ -1262,14 +1281,13 @@ if let export = AVAssetExportSession(asset: composition, presetName: AVAssetExpo
                 else:
                     try:
                         probe = subprocess.run(
-                            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "json", dated_path],
+                            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name", "-of", "json", dated_path],
                             capture_output=True, text=True, timeout=15,
                         )
                         streams = json.loads(probe.stdout).get("streams", []) if probe.returncode == 0 else []
-                        mux_success = (
-                            any(stream.get("codec_type") == "audio" for stream in streams)
-                            and any(stream.get("codec_type") == "video" for stream in streams)
-                        )
+                        video_stream = next((stream for stream in streams if stream.get("codec_type") == "video"), {})
+                        audio_stream = next((stream for stream in streams if stream.get("codec_type") == "audio"), {})
+                        mux_success = video_stream.get("codec_name") == "h264" and audio_stream.get("codec_name") == "aac"
                     except Exception:
                         mux_success = False
 
