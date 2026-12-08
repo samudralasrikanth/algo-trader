@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   render-and-verify:
@@ -35,14 +36,22 @@ jobs:
           ffmpeg -version | sed -n '1p'
           ffprobe -version | sed -n '1p'
 
-      - name: Generate female narration and render MP4
+      - name: Download previously generated female narration
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-daily-report-48065639830
+          run-id: 48065639830
+          github-token: ${{ github.token }}
+          path: video-render-input
+
+      - name: Render MP4 with the saved female narration
         env:
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           NEXUS_DAILY_REPORT_VOICE_ID: ${{ vars.NEXUS_DAILY_REPORT_VOICE_ID || '21m00Tcm4TlvDq8ikWAM' }}
         run: |
           python -m event_agent.jobs.video_render_check \
             --date "${{ inputs.report_date }}" \
-            --output-dir video-render-check-output
+            --output-dir video-render-check-output \
+            --audio-path "video-render-input/reports/audio/nexus_report_2026-12-08_20261208_130223.mp3"
 
       - name: Upload private verification artifact
         uses: actions/upload-artifact@v4

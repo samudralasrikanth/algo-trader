@@ -15,7 +15,11 @@ from event_agent.reporting.video_report.creatomate import CreatomateVideoService
 from event_agent.reporting.video_report.elevenlabs import ElevenLabsVoiceService
 
 
-def run_video_render_check(report_date: str, output_dir: Path) -> dict:
+def run_video_render_check(
+    report_date: str,
+    output_dir: Path,
+    narration_path: Path | None = None,
+) -> dict:
     date.fromisoformat(report_date)
     if report_date != "2026-12-08":
         raise ValueError("This verification job is scoped to the verified 2026-12-08 no-trade session.")
@@ -39,13 +43,29 @@ def run_video_render_check(report_date: str, output_dir: Path) -> dict:
     if not content_package.video_script.strip():
         raise RuntimeError("No factual narration script was available.")
 
-    audio_dir = output_dir / "audio"
-    voice = ElevenLabsVoiceService(output_dir=audio_dir).generate_narration_audio(
-        script_text=content_package.video_script,
-        filename_prefix=f"nexus_report_{report_date}_check",
-    )
-    if voice.status != "SUCCESS" or not voice.audio_path:
-        raise RuntimeError(f"Narration generation failed: {voice.error_message or voice.status}")
+    if narration_path:
+        audio_path = narration_path.resolve()
+        if not audio_path.is_file() or audio_path.stat().st_size == 0:
+            raise RuntimeError("Previously generated narration file is missing or empty.")
+        audio_probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+            capture_output=True, text=True, check=True, timeout=20,
+        )
+        voice_status = "REUSED_SUCCESSFUL_NARRATION"
+        voice_id = os.environ.get("NEXUS_DAILY_REPORT_VOICE_ID") or ElevenLabsVoiceService.DEFAULT_VOICE_ID
+        voice_duration_ms = int(float(audio_probe.stdout.strip()) * 1000)
+    else:
+        audio_dir = output_dir / "audio"
+        voice = ElevenLabsVoiceService(output_dir=audio_dir).generate_narration_audio(
+            script_text=content_package.video_script,
+            filename_prefix=f"nexus_report_{report_date}_check",
+        )
+        if voice.status != "SUCCESS" or not voice.audio_path:
+            raise RuntimeError(f"Narration generation failed: {voice.error_message or voice.status}")
+        audio_path = Path(voice.audio_path)
+        voice_status = voice.status
+        voice_id = voice.voice_id
+        voice_duration_ms = voice.duration_ms
 
     previous_cwd = Path.cwd()
     try:
@@ -54,7 +74,7 @@ def run_video_render_check(report_date: str, output_dir: Path) -> dict:
             reconciliation=reconciliation,
             ai_analysis=None,
             content_package=content_package,
-            audio_url_or_path=voice.audio_path,
+            audio_url_or_path=str(audio_path),
         )
     finally:
         os.chdir(previous_cwd)
@@ -82,9 +102,9 @@ def run_video_render_check(report_date: str, output_dir: Path) -> dict:
         "report_date": report_date,
         "trading_status": reconciliation.trading_status,
         "paper_trades": reconciliation.total_trades,
-        "voice_status": voice.status,
-        "voice_id": voice.voice_id,
-        "voice_duration_ms": voice.duration_ms,
+        "voice_status": voice_status,
+        "voice_id": voice_id,
+        "voice_duration_ms": voice_duration_ms,
         "video_status": video.status,
         "video_path": str(video_path.relative_to(output_dir)),
         "video_duration_seconds": video.duration_seconds,
@@ -104,8 +124,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True, help="Paper-session date (YYYY-MM-DD)")
     parser.add_argument("--output-dir", default="video-render-check-output")
+    parser.add_argument("--audio-path", type=Path, help="Reuse a previously generated narration MP3")
     args = parser.parse_args()
-    result = run_video_render_check(args.date, Path(args.output_dir))
+    result = run_video_render_check(args.date, Path(args.output_dir), args.audio_path)
     print(json.dumps(result, indent=2))
 
 
