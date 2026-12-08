@@ -21,6 +21,10 @@ data/reports/
 # Node dependencies
 node_modules/
 
+# NEXUS video studio local renders and ledger
+nexus_video/video_studio.db*
+nexus_video/episodes/*/
+
 # Test artifacts & caches
 test_*.png
 .pytest_cache/

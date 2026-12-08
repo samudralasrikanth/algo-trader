@@ -223,19 +223,45 @@ class DailyTradeReportPipeline:
         # Stage 5: Creatomate Video Generation (60-75s Vertical Short)
         # ---------------------------------------------------------------------
         logger.info("[5/9] Rendering 8-scene high-retention vertical Short via Creatomate...")
-        public_audio_url = voice_res.audio_url
-        if not public_audio_url and voice_res.status == "SUCCESS" and voice_res.audio_path:
-            logger.info("      Publishing narration audio to Netlify CDN for Creatomate audio mixing...")
-            public_audio_url = self._publish_audio_to_web(voice_res.audio_path, target_date)
-            if public_audio_url:
-                voice_res.audio_url = public_audio_url
+        voice_asset = voice_res.audio_path or voice_res.audio_url
+        uses_local_video_engine = self.video_service.engine_mode == "local" or not self.video_service.api_key
+        video_res: Optional[VideoRenderResult] = None
+        if voice_res.status != "SUCCESS" or not voice_asset:
+            video_res = VideoRenderResult(
+                status="VIDEO_RENDER_FAILED",
+                provider="nexus_local_engine" if uses_local_video_engine else "creatomate",
+                error_message="Narration was not generated; a silent recap will not be marked as a successful video.",
+            )
+        else:
+            audio_for_video = voice_res.audio_path or voice_res.audio_url
+            if not uses_local_video_engine:
+                public_audio_url = voice_res.audio_url
+                if not public_audio_url and voice_res.audio_path:
+                    logger.info("      Publishing narration audio to Netlify CDN for Creatomate audio mixing...")
+                    public_audio_url = self._publish_audio_to_web(voice_res.audio_path, target_date)
+                    if public_audio_url:
+                        voice_res.audio_url = public_audio_url
+                if not public_audio_url:
+                    video_res = VideoRenderResult(
+                        status="VIDEO_RENDER_FAILED",
+                        provider="creatomate",
+                        error_message="Narration audio could not be made available to the remote video renderer.",
+                    )
+                else:
+                    audio_for_video = public_audio_url
 
-        video_res = self.video_service.create_daily_report_video(
-            reconciliation=rec,
-            ai_analysis=ai_res,
-            content_package=content_pkg,
-            audio_url_or_path=public_audio_url or voice_res.audio_path,
-        )
+            if uses_local_video_engine or video_res is None:
+                video_res = self.video_service.create_daily_report_video(
+                    reconciliation=rec,
+                    ai_analysis=ai_res,
+                    content_package=content_pkg,
+                    audio_url_or_path=audio_for_video,
+                )
+        if video_res is None:
+            video_res = VideoRenderResult(
+                status="VIDEO_RENDER_FAILED",
+                error_message="The video stage ended without producing a render result.",
+            )
         stage_statuses["VIDEO"] = video_res.status
         logger.info("      Video Status: %s | URL: %s", video_res.status, video_res.video_url)
 

@@ -7,6 +7,7 @@ import sys
 import argparse
 from datetime import datetime, date, timedelta
 from typing import Dict, Any, List, Optional
+from zoneinfo import ZoneInfo
 import yfinance as yf
 
 from event_agent.config import NIFTY50_UNIVERSE, ALLOCATION_PER_STOCK
@@ -31,20 +32,13 @@ def fetch_today_actual_ohlc(symbol: str, target_date_str: str) -> Optional[Dict[
         if not hist.empty:
             for idx, row in hist.iterrows():
                 row_date = idx.strftime("%Y-%m-%d")
-                if row_date >= target_date_str:
+                if row_date == target_date_str:
                     return {
                         "open": round(float(row["Open"]), 2),
                         "high": round(float(row["High"]), 2),
                         "low": round(float(row["Low"]), 2),
                         "close": round(float(row["Close"]), 2),
                     }
-            last_row = hist.iloc[-1]
-            return {
-                "open": round(float(last_row["Open"]), 2),
-                "high": round(float(last_row["High"]), 2),
-                "low": round(float(last_row["Low"]), 2),
-                "close": round(float(last_row["Close"]), 2),
-            }
     except Exception:
         pass
     return None
@@ -53,8 +47,9 @@ def fetch_today_actual_ohlc(symbol: str, target_date_str: str) -> Optional[Dict[
 def run_postmarket_audit_cycle(target_date_str: Optional[str] = None):
     start_time = datetime.now().isoformat()
     init_db()
+    now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
     if target_date_str is None:
-        target_date_str = datetime.now().strftime("%Y-%m-%d")
+        target_date_str = now_ist.strftime("%Y-%m-%d")
         
     print("""
 ╔═══════════════════════════════════════════════════════════════════════════════════╗
@@ -63,21 +58,42 @@ def run_postmarket_audit_cycle(target_date_str: Optional[str] = None):
 ╚═══════════════════════════════════════════════════════════════════════════════════╝
     """)
     print(f"[*] Auditing Trading Session: {target_date_str} (Post-Market Close)\n")
+
+    current_minutes = now_ist.hour * 60 + now_ist.minute
+    if target_date_str == now_ist.strftime("%Y-%m-%d") and current_minutes < 15 * 60 + 45:
+        summary = "Audit skipped because today's NSE session has not reached the scheduled post-market window."
+        print(f"[!] {summary}")
+        log_job_execution(
+            job_type="POST_MARKET_AUDIT",
+            started_at=start_time,
+            completed_at=datetime.now().isoformat(),
+            status="SKIPPED",
+            target_date=target_date_str,
+            records_stored=0,
+            log_summary=summary,
+        )
+        return
     
     night_preds = get_active_night_predictions(target_trade_date=target_date_str)
     
     if not night_preds:
-        print(f"[!] No pre-market night predictions recorded specifically for {target_date_str}.")
-        print("[*] Retrieving most recent recorded night predictions to audit...")
-        night_preds = get_active_night_predictions()
-        
-    if not night_preds:
-        print("[!] No night predictions found in DB. Run 'python3 run_night_forecast.py' first to generate forecasts.")
+        summary = f"Audit failed: no pre-market predictions are recorded for {target_date_str}."
+        print(f"[!] {summary}")
+        log_job_execution(
+            job_type="POST_MARKET_AUDIT",
+            started_at=start_time,
+            completed_at=datetime.now().isoformat(),
+            status="FAILED",
+            target_date=target_date_str,
+            records_stored=0,
+            log_summary=summary,
+        )
         return
         
     print(f"[*] Auditing {len(night_preds)} predictions against real market outcomes...\n")
     
     audits_saved = []
+    missing_market_data = 0
     
     for pred in night_preds:
         sym = pred["symbol"]
@@ -85,7 +101,9 @@ def run_postmarket_audit_cycle(target_date_str: Optional[str] = None):
         
         actual_ohlc = fetch_today_actual_ohlc(sym, target_date_str)
         if not actual_ohlc:
-            actual_ohlc = {"open": base_p, "high": base_p * 1.01, "low": base_p * 0.99, "close": base_p}
+            missing_market_data += 1
+            print(f"[!] Skipping {sym}: no OHLC row was returned for {target_date_str}.")
+            continue
             
         diag = diagnose_prediction_outcome(
             pred=pred,
@@ -135,14 +153,24 @@ def run_postmarket_audit_cycle(target_date_str: Optional[str] = None):
     pass_count = sum(1 for a in audits_saved if a.get("direction_correct") == 1)
     acc_pct = (pass_count / len(audits_saved)) * 100 if audits_saved else 0
     
+    if audits_saved and missing_market_data == 0:
+        job_status = "SUCCESS"
+    elif audits_saved:
+        job_status = "PARTIAL_SUCCESS"
+    else:
+        job_status = "FAILED"
     log_job_execution(
         job_type="POST_MARKET_AUDIT",
         started_at=start_time,
         completed_at=datetime.now().isoformat(),
-        status="SUCCESS",
+        status=job_status,
         target_date=target_date_str,
         records_stored=len(audits_saved),
-        log_summary=f"Audited {len(audits_saved)} stock predictions. Directional accuracy: {pass_count}/{len(audits_saved)} ({acc_pct:.1f}%)."
+        log_summary=(
+            f"Audited {len(audits_saved)} of {len(night_preds)} predictions for {target_date_str}. "
+            f"Missing same-day market rows: {missing_market_data}. "
+            f"Directional accuracy for audited rows: {pass_count}/{len(audits_saved)} ({acc_pct:.1f}%)."
+        )
     )
         
     # Print Tabular Summary

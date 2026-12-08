@@ -190,6 +190,17 @@ def run_cloud_daily_report(
     return res
 
 
+def write_github_step_summary(report: PipelineExecutionReport) -> None:
+    """Show the report outcome and each pipeline stage in the Actions run."""
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        return
+    rows = ["## NEXUS daily report", "", f"- Session: `{report.report_date}`", f"- Overall: **{report.overall_status}**", "", "| Stage | Result |", "| --- | --- |"]
+    rows.extend(f"| {stage.replace('|', ' ')} | {status.replace('|', ' ')} |" for stage, status in sorted(report.stage_statuses.items()))
+    with open(summary_path, "a", encoding="utf-8") as summary_file:
+        summary_file.write("\n".join(rows) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description="NEXUS Cloud Daily Report Orchestrator")
     parser.add_argument("--scheduled-date", help="Report date (YYYY-MM-DD)", default=None)
@@ -230,7 +241,8 @@ def main():
             force_regenerate=args.force,
             custom_trades_fixture=fixture,
         )
-        if report.overall_status in ("SUCCESS", "PARTIAL_SUCCESS", "SKIPPED"):
+        write_github_step_summary(report)
+        if report.overall_status in ("SUCCESS", "SKIPPED"):
             sys.exit(0)
         else:
             sys.exit(1)

@@ -62,7 +62,7 @@ class DailyContentPackage:
     thumbnail_template: str             # 'RESULT' | 'SIGNAL' | 'AI' | 'RISK' | 'NO_TRADE' | 'MARKET'
     thumbnail_headline: str
     thumbnail_subheadline: Optional[str]
-    thumbnail_accent_color: str         # Hex color: Cyan (#00F0FF), Green (#00E676), Red (#FF1744), Gold (#FFD700)
+    thumbnail_accent_color: str         # Journal palette accent: violet, teal, coral, or marigold
     thumbnail_badge_text: str
 
     # Runtime Data Verification & Provenance
@@ -116,7 +116,7 @@ class ContentIntelligenceEngine:
             return (
                 "STANDOUT_TRADE",
                 96.0,
-                f"The reconciliation identifies {sym} as the highest reported trade at ₹{best_trade_pnl:,.2f}."
+                f"The reconciliation identifies {sym} as the highest reported trade at INR {best_trade_pnl:,.2f}."
             )
 
         # 2. Exceptional Profitable Result (|net_pnl| >= ₹2,000 and winning trades)
@@ -124,7 +124,7 @@ class ContentIntelligenceEngine:
             return (
                 "PROFITABLE_ALPHA",
                 94.0,
-                f"The reconciliation reports net P&L of +₹{net_pnl:,.2f} across {total_trades} trades."
+                f"The reconciliation reports net P&L of +INR {net_pnl:,.2f} across {total_trades} trades."
             )
 
         # 3. Standout Single Trade (single trade P&L >= ₹1,000)
@@ -133,7 +133,7 @@ class ContentIntelligenceEngine:
             return (
                 "STANDOUT_TRADE",
                 88.0,
-                f"The reconciliation identifies {sym} as the highest reported trade at ₹{best_trade_pnl:,.2f}."
+                f"The reconciliation identifies {sym} as the highest reported trade at INR {best_trade_pnl:,.2f}."
             )
 
         # 4. Important Risk Event (risk rejected trades > 0)
@@ -149,7 +149,7 @@ class ContentIntelligenceEngine:
             return (
                 "SIGNAL_FAILURE",
                 85.0,
-                f"The reconciliation reports net P&L of -₹{abs(net_pnl):,.2f}; it does not establish the cause."
+                f"The reconciliation reports net P&L of -INR {abs(net_pnl):,.2f}; it does not establish the cause."
             )
 
         # 6. Agent Consensus / Multi-Agent Execution
@@ -165,7 +165,7 @@ class ContentIntelligenceEngine:
             return (
                 "PROFITABLE_ALPHA",
                 75.0,
-                f"The reconciliation reports net P&L of +₹{net_pnl:,.2f} across {total_trades} trade(s)."
+                f"The reconciliation reports net P&L of +INR {net_pnl:,.2f} across {total_trades} trade(s)."
             )
 
         # No fills alone do not reveal why the system did not enter.
@@ -193,37 +193,43 @@ class ContentIntelligenceEngine:
         best = rec.best_trade or {}
         best_sym = (best.get("symbol") or "").replace(".NS", "")
         best_pnl = float(best.get("net_pnl") or best.get("gross_pnl") or 0.0)
-        date = rec.report_date
+        try:
+            date = datetime.strptime(rec.report_date, "%Y-%m-%d").strftime("%B %d, %Y").replace(" 0", " ")
+        except (TypeError, ValueError):
+            date = rec.report_date or "the saved session"
         if rec.trading_status == "DATA_UNAVAILABLE" or rec.data_sufficiency == "INSUFFICIENT_EVIDENCE":
-            return f"NEXUS paper trading recap for {date}. The report marks execution evidence as unavailable or insufficient, so this video cannot confirm trade count or profit and loss. Please treat the figures as unavailable, not as zero. This is a simulated trading report, not financial advice."
+            return f"Here’s the NEXUS paper-session recap for {date}. The saved report doesn’t contain enough execution evidence to confirm the trade count or the result. Those figures are unavailable, not zero. This is simulated paper trading, not live performance or financial advice."
 
         rejections = int(rec.rejected_trades_count or 0)
         if trades_count == 0:
-            lines = [f"NEXUS paper trading recap for {date}.", f"The reconciliation records zero trades and net profit and loss of {pnl_formatted} for this report."]
+            lines = [
+                f"Here’s the NEXUS paper-session recap for {date}.",
+                f"The saved ledger shows no trades, with a recorded net result of {pnl_formatted}.",
+            ]
             if rejections:
-                lines.append(f"It also records {rejections} rejected intent{'' if rejections == 1 else 's'}, including {int(rec.risk_rejected_count or 0)} risk and {int(rec.broker_rejected_count or 0)} broker rejections. That count does not tell us what loss, if any, was avoided.")
+                lines.append(f"It also lists {rejections} rejected entr{ 'y' if rejections == 1 else 'ies' }, including {int(rec.risk_rejected_count or 0)} risk checks and {int(rec.broker_rejected_count or 0)} broker rejections. The report doesn’t estimate any loss avoided.")
             else:
-                lines.append("No risk-rejected intents are listed in the reconciliation. The report does not record why no entry was placed.")
-            lines.append("These are paper trading records. A zero-trade report is not proof of a profitable or safer outcome. This is not financial advice.")
+                lines.append("The report doesn’t say why no entry was placed.")
+            lines.append("These are simulated paper records, not live trading results or financial advice.")
             return " ".join(lines)
 
         lines = [
-            f"NEXUS paper trading recap for {date}.",
-            f"The reconciliation records {trades_count} trade{'' if trades_count == 1 else 's'} and net profit and loss of {pnl_formatted}.",
+            f"Here’s the NEXUS paper-session recap for {date}.",
+            f"The saved ledger shows {trades_count} paper trade{'' if trades_count == 1 else 's'}, with a net result of {pnl_formatted}.",
             f"The recorded win rate is {rec.win_rate:.0f} percent.",
         ]
         if best_sym:
             best_sign = "plus" if best_pnl >= 0 else "minus"
-            lines.append(f"The highest reported trade is {best_sym}, at {best_sign} rupees {abs(best_pnl):,.0f}.")
+            lines.append(f"The strongest reported trade was {best_sym}, at {best_sign} rupees {abs(best_pnl):,.0f}.")
         worst = rec.worst_trade or {}
         worst_sym = (worst.get("symbol") or "").replace(".NS", "")
         worst_pnl = float(worst.get("net_pnl") or worst.get("gross_pnl") or 0.0)
         if worst_sym and worst_sym != best_sym:
             worst_sign = "plus" if worst_pnl >= 0 else "minus"
-            lines.append(f"The lowest reported trade is {worst_sym}, at {worst_sign} rupees {abs(worst_pnl):,.0f}.")
+            lines.append(f"The weakest reported trade was {worst_sym}, at {worst_sign} rupees {abs(worst_pnl):,.0f}.")
         if rejections:
-            lines.append(f"The ledger also lists {rejections} rejected intent{'' if rejections == 1 else 's'}, including {int(rec.risk_rejected_count or 0)} risk and {int(rec.broker_rejected_count or 0)} broker rejections; avoided loss is not estimated here.")
-        lines.append("These are simulated paper results from the saved reconciliation. They are not live broker performance or financial advice.")
+            lines.append(f"The ledger also lists {rejections} rejected entr{ 'y' if rejections == 1 else 'ies' }, including {int(rec.risk_rejected_count or 0)} risk checks and {int(rec.broker_rejected_count or 0)} broker rejections. It doesn’t estimate any loss avoided.")
+        lines.append("These are simulated paper records, not live trading results or financial advice.")
         return " ".join(lines)
 
     @classmethod
@@ -242,53 +248,53 @@ class ContentIntelligenceEngine:
         best_sym = (best.get("symbol") or "").replace(".NS", "")
         best_pnl = float(best.get("net_pnl") or best.get("gross_pnl") or 0.0)
 
-        best_sym_display = best_sym if best_sym else "SESSION"
-        pnl_display = f"+₹{abs(best_pnl):,.0f}" if best_pnl >= 0 else f"-₹{abs(best_pnl):,.0f}"
-        net_pnl_display = f"+₹{abs(net_pnl):,.0f}" if net_pnl >= 0 else f"-₹{abs(net_pnl):,.0f}"
+        best_sym_display = best_sym or "PAPER SESSION"
+        pnl_display = f"+INR {abs(best_pnl):,.0f}" if best_pnl >= 0 else f"-INR {abs(best_pnl):,.0f}"
+        net_pnl_display = f"+INR {abs(net_pnl):,.0f}" if net_pnl >= 0 else f"-INR {abs(net_pnl):,.0f}"
 
         if rec.trading_status == "DATA_UNAVAILABLE" or rec.data_sufficiency == "INSUFFICIENT_EVIDENCE":
-            return "NO_TRADE", "DATA UNAVAILABLE", "Execution evidence is insufficient", "#94A3B8", "PAPER REPORT"
+            return "NO_TRADE", "DATA UNAVAILABLE", "Execution evidence is insufficient", "#77788B", "PAPER REPORT"
 
         if theme == "PROFITABLE_ALPHA":
             template = "RESULT"
             headline = "PAPER RESULT"
-            subheadline = f"{best_sym_display} {net_pnl_display}"
-            accent_color = "#00E676"  # Vivid Green
+            subheadline = f"{best_sym_display} · {net_pnl_display}" if best_sym else net_pnl_display
+            accent_color = "#198A66"  # Journal green
             badge_text = "RECONCILED PAPER DATA"
 
         elif theme == "STANDOUT_TRADE":
             template = "SIGNAL"
             headline = "TRADE RECORDED"
             subheadline = f"{best_sym_display} {pnl_display}"
-            accent_color = "#00F0FF"  # Electric Cyan
-            badge_text = "SNIPER TRADE"
+            accent_color = "#4D4DE8"  # Journal violet
+            badge_text = "PAPER TRADE"
 
         elif theme == "CAPITAL_PROTECTED":
             template = "RISK"
             headline = "REJECTIONS RECORDED"
             subheadline = f"{rec.rejected_trades_count} INTENTS RECORDED"
-            accent_color = "#FFD700"  # Gold
+            accent_color = "#E6AE43"  # Journal marigold
             badge_text = "PAPER LEDGER"
 
         elif theme == "SIGNAL_FAILURE":
             template = "RESULT"
             headline = "PAPER RESULT"
             subheadline = net_pnl_display
-            accent_color = "#FF1744"  # Red
+            accent_color = "#D85B54"  # Journal coral
             badge_text = "RECONCILED PAPER DATA"
 
         elif theme == "AI_CONSENSUS":
             template = "AI"
             headline = "STRATEGY ACTIVITY"
             subheadline = f"{rec.total_trades} RECONCILED TRADES"
-            accent_color = "#00F0FF"  # Cyan
+            accent_color = "#168F83"  # Journal teal
             badge_text = "PAPER LEDGER"
 
         else: # NO_TRADE_PRESERVATION
             template = "NO_TRADE"
             headline = "NO TRADES RECORDED"
             subheadline = "CHECK SESSION DETAILS"
-            accent_color = "#94A3B8"  # Slate / Silver
+            accent_color = "#77788B"  # Journal slate
             badge_text = "PAPER REPORT"
 
         return template, headline, subheadline, accent_color, badge_text
@@ -319,9 +325,9 @@ class ContentIntelligenceEngine:
         # Format numbers
         pnl = rec.net_pnl
         pnl_sign = "+" if pnl >= 0 else "-"
-        pnl_formatted = f"{pnl_sign}₹{abs(pnl):,.0f}" if pnl != 0 else "₹0"
+        pnl_formatted = f"{pnl_sign}INR {abs(pnl):,.0f}" if pnl != 0 else "INR 0"
         best = rec.best_trade or {}
-        best_sym = (best.get("symbol") or "NIFTY 50").replace(".NS", "")
+        best_sym = (best.get("symbol") or "").replace(".NS", "")
         best_pnl = float(best.get("net_pnl") or best.get("gross_pnl") or 0.0)
 
         # Narration and cards use ledger facts only; the AI summary/watchlist is
@@ -352,8 +358,15 @@ class ContentIntelligenceEngine:
             risk_head = "REJECTIONS RECORDED"
             risk_sub = f"{risk_rejections} total · {int(rec.risk_rejected_count or 0)} risk · {int(rec.broker_rejected_count or 0)} broker"
 
-        agent_head = "DECISIONS IN CONTEXT"
-        agent_sub = f"{rec.total_trades} reconciled paper trade{'' if rec.total_trades == 1 else 's'}"
+        if rec.trading_status == "DATA_UNAVAILABLE" or rec.data_sufficiency == "INSUFFICIENT_EVIDENCE":
+            agent_head = "EXECUTION DATA"
+            agent_sub = "Trade count is not confirmed by this report"
+        elif rec.total_trades == 0:
+            agent_head = "STRATEGY ACTIVITY"
+            agent_sub = "No trades recorded in the paper ledger"
+        else:
+            agent_head = "DECISIONS IN CONTEXT"
+            agent_sub = f"{rec.total_trades} reconciled paper trade{'' if rec.total_trades == 1 else 's'}"
         why_head = "WHAT THE LEDGER SHOWS"
         why_sub = reason[:110]
         next_head = "NEXT SESSION"

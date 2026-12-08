@@ -6,28 +6,25 @@ Generates high-retention 60–75 second vertical YouTube Shorts and automatic 16
 high-CTR thumbnails using Creatomate REST API.
 
 Story Architecture (YouTube Short):
-1. HOOK: "What did NEXUS discover today?"
-2. THE RESULT: Authoritative P&L, trade count, win rate
-3. THE TRADE: The winning/standout trade or zero-trade capital preservation
-4. THE AI BATTLE: 5 autonomous agents convergence
-5. RISK & SAFETY: 34 TradeGuard gates, risk limits, capital protection
-6. THE WHY: Quantitative attribution & AI insight
-7. WHAT'S NEXT: High-conviction watchlist & catalyst levels
-8. CLOSE: NEXUS brand CTA & paper trading disclaimer
+- Eight scenes built from reconciled paper-ledger fields and the content package.
+- The local renderer adds no unsourced market, agent, risk, or performance claims.
+- Visuals use the warm paper, violet, teal, coral, and marigold Market Journal palette.
 
 Thumbnail Architecture (16:9, 1280x720):
-- Large mobile-readable text
-- High-contrast neon on dark gradient
-- Single dominant story focal point (Result / Signal / AI / Risk / No-Trade)
-- Zero date/timestamp clutter, zero technical IDs
+- Large mobile-readable text with the same Market Journal palette.
+- Session facts and paper-only context come from the saved reconciliation.
 """
 
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import json
 import logging
+import math
 import os
+import shutil
 import subprocess
+import tempfile
+import textwrap
 import time
 import urllib.request
 import urllib.error
@@ -378,7 +375,13 @@ class CreatomateVideoService:
         pkg = content_package or ContentIntelligenceEngine.build_content_package(rec, ai)
         total_duration = 70.0
 
-        pnl_color = "#00E676" if rec.net_pnl >= 0 else "#FF1744"
+        evidence_available = (
+            rec.trading_status != "DATA_UNAVAILABLE"
+            and rec.data_sufficiency != "INSUFFICIENT_EVIDENCE"
+        )
+        pnl_color = (
+            "#198A66" if rec.net_pnl > 0 else "#D85B54" if rec.net_pnl < 0 else "#77788B"
+        ) if evidence_available and rec.total_trades > 0 else "#77788B"
         accent_color = pkg.thumbnail_accent_color
 
         elements = []
@@ -399,7 +402,7 @@ class CreatomateVideoService:
             "shape": "rectangle",
             "width": "100%",
             "height": "100%",
-            "fill_color": "#0B0E14",
+            "fill_color": "#F8F5ED",
             "time": 0.0,
             "duration": total_duration,
         })
@@ -415,7 +418,7 @@ class CreatomateVideoService:
             # Top Brand Ribbon
             {
                 "type": "text",
-                "text": "NEXUS AI · INTELLIGENCE REPORT",
+                "text": "NEXUS MARKET JOURNAL · PAPER SESSION",
                 "time": s1_time,
                 "duration": s1_dur,
                 "y": "16%",
@@ -428,25 +431,25 @@ class CreatomateVideoService:
             # Primary Question (Split into two cleanly positioned lines to prevent text collision)
             {
                 "type": "text",
-                "text": "WHAT DID NEXUS",
+                "text": "A DAY AT THE",
                 "time": s1_time,
                 "duration": s1_dur,
                 "y": "31%",
                 "font_family": "Inter",
                 "font_weight": "900",
                 "font_size": 72,
-                "fill_color": "#FFFFFF",
+                "fill_color": "#2D2B4B",
             },
             {
                 "type": "text",
-                "text": "DISCOVER TODAY?",
+                "text": "PAPER DESK",
                 "time": s1_time + 0.1,
                 "duration": s1_dur - 0.1,
                 "y": "39%",
                 "font_family": "Inter",
                 "font_weight": "900",
                 "font_size": 72,
-                "fill_color": "#FFFFFF",
+                "fill_color": "#2D2B4B",
             },
             # Dynamic Hook Card
             {
@@ -454,7 +457,7 @@ class CreatomateVideoService:
                 "shape": "rectangle",
                 "width": "86%",
                 "height": "22%",
-                "fill_color": "#161B26",
+                "fill_color": "#FFFDF8",
                 "stroke_color": accent_color,
                 "stroke_width": 4,
                 "border_radius": 24,
@@ -486,14 +489,14 @@ class CreatomateVideoService:
         elements.extend([
             {
                 "type": "text",
-                "text": "SESSION P&L OUTCOME",
+                "text": "TODAY'S PAPER LEDGER",
                 "time": s2_time,
                 "duration": s2_dur,
                 "y": "18%",
                 "font_family": "Inter",
                 "font_weight": "800",
                 "font_size": 36,
-                "fill_color": "#94A3B8",
+                "fill_color": "#6B7280",
                 "letter_spacing": 3,
             },
             {
@@ -516,7 +519,7 @@ class CreatomateVideoService:
                 "font_family": "Inter",
                 "font_weight": "700",
                 "font_size": 42,
-                "fill_color": "#FFFFFF",
+                "fill_color": "#2D2B4B",
             },
             # Status Badge Pill
             {
@@ -524,7 +527,7 @@ class CreatomateVideoService:
                 "shape": "rectangle",
                 "width": "54%",
                 "height": "8%",
-                "fill_color": "#1E293B",
+                "fill_color": "#EFEDFF",
                 "stroke_color": pnl_color,
                 "stroke_width": 3,
                 "border_radius": 32,
@@ -534,7 +537,11 @@ class CreatomateVideoService:
             },
             {
                 "type": "text",
-                "text": f"WIN RATE: {rec.win_rate:.0f}%",
+                "text": (
+                    f"WIN RATE: {rec.win_rate:.0f}%" if evidence_available and rec.total_trades > 0
+                    else "NO TRADES · NO WIN RATE" if evidence_available
+                    else "WIN RATE UNAVAILABLE"
+                ),
                 "time": s2_time + 1.0,
                 "duration": s2_dur - 1.0,
                 "y": "72%",
@@ -553,21 +560,32 @@ class CreatomateVideoService:
         s3_dur = 9.0
 
         best = rec.best_trade or {}
-        best_sym = (best.get("symbol") or "NIFTY 50").replace(".NS", "")
+        has_best_trade = evidence_available and rec.total_trades > 0 and bool(best)
+        best_sym = (best.get("symbol") or "").replace(".NS", "") if has_best_trade else (
+            "NO TRADE RECORDED" if evidence_available and rec.total_trades == 0
+            else "TRADE DETAILS UNAVAILABLE" if evidence_available
+            else "EXECUTION DATA UNAVAILABLE"
+        )
         best_pnl = float(best.get("net_pnl") or best.get("gross_pnl") or 0.0)
-        best_pnl_str = f"{'+' if best_pnl >= 0 else ''}₹{best_pnl:,.2f}"
+        best_pnl_str = f"{'+' if best_pnl >= 0 else ''}INR {best_pnl:,.2f}"
+        trade_result_label = (
+            best_pnl_str if has_best_trade
+            else "NO TRADE RECORDED" if evidence_available and rec.total_trades == 0
+            else "TRADE DETAILS UNAVAILABLE" if evidence_available
+            else "RESULT NOT CONFIRMED"
+        )
 
         elements.extend([
             {
                 "type": "text",
-                "text": "STANDOUT TRADE EXECUTION",
+                "text": "STANDOUT TRADE" if has_best_trade else "TRADE LEDGER NOTE",
                 "time": s3_time,
                 "duration": s3_dur,
                 "y": "18%",
                 "font_family": "Inter",
                 "font_weight": "800",
                 "font_size": 36,
-                "fill_color": "#94A3B8",
+                "fill_color": "#6B7280",
                 "letter_spacing": 3,
             },
             # Trade Highlight Box
@@ -576,7 +594,7 @@ class CreatomateVideoService:
                 "shape": "rectangle",
                 "width": "86%",
                 "height": "48%",
-                "fill_color": "#131822",
+                "fill_color": "#E2F4ED",
                 "stroke_color": accent_color,
                 "stroke_width": 4,
                 "border_radius": 24,
@@ -593,11 +611,11 @@ class CreatomateVideoService:
                 "font_family": "Inter",
                 "font_weight": "900",
                 "font_size": 72,
-                "fill_color": "#FFFFFF",
+                "fill_color": "#2D2B4B",
             },
             {
                 "type": "text",
-                "text": best_pnl_str if rec.total_trades > 0 else "₹0 (NO CAPITAL AT RISK)",
+                "text": trade_result_label,
                 "time": s3_time + 0.5,
                 "duration": s3_dur - 0.5,
                 "y": "48%",
@@ -616,346 +634,48 @@ class CreatomateVideoService:
                 "font_family": "Inter",
                 "font_weight": "600",
                 "font_size": 34,
-                "fill_color": "#CBD5E1",
+                "fill_color": "#69727F",
             },
         ])
 
         # =====================================================================
-        # SCENE 4: THE AI BATTLE (25.0s – 34.0s)
-        # 5 AI Agents convergence
+        # SCENES 4–7: Four short paper notes, sourced from the content package.
         # =====================================================================
-        s4_time = 25.0
-        s4_dur = 9.0
+        def journal_note_scene(start: float, duration: float, kicker: str, headline: str, detail: str, accent: str):
+            return [
+                {
+                    "type": "text", "text": kicker, "time": start, "duration": duration,
+                    "y": "17%", "font_family": "Inter", "font_weight": "800",
+                    "font_size": 34, "fill_color": "#6B7280", "letter_spacing": 3,
+                },
+                {
+                    "type": "text", "text": headline, "time": start + 0.25, "duration": duration - 0.25,
+                    "y": "30%", "width": "85%", "font_family": "Inter", "font_weight": "900",
+                    "font_size": 62, "fill_color": accent, "line_height": 1.08,
+                },
+                {
+                    "type": "shape", "shape": "rectangle", "width": "86%", "height": "32%",
+                    "fill_color": "#FFFDF8", "stroke_color": "#E3DDCF", "stroke_width": 2,
+                    "border_radius": 24, "y": "58%", "time": start, "duration": duration,
+                },
+                {
+                    "type": "text", "text": detail, "time": start + 0.55, "duration": duration - 0.55,
+                    "y": "61%", "width": "78%", "font_family": "Inter", "font_weight": "650",
+                    "font_size": 34, "fill_color": "#2D2B4B", "line_height": 1.3,
+                },
+            ]
 
-        elements.extend([
-            {
-                "type": "text",
-                "text": "MULTI-AGENT CONSENSUS",
-                "time": s4_time,
-                "duration": s4_dur,
-                "y": "18%",
-                "font_family": "Inter",
-                "font_weight": "800",
-                "font_size": 36,
-                "fill_color": "#94A3B8",
-                "letter_spacing": 3,
-            },
-            {
-                "type": "text",
-                "text": "5 AI AGENTS.",
-                "time": s4_time + 0.2,
-                "duration": s4_dur - 0.2,
-                "y": "28%",
-                "font_family": "Inter",
-                "font_weight": "900",
-                "font_size": 64,
-                "fill_color": "#00F0FF",
-            },
-            {
-                "type": "text",
-                "text": "ONE DECISION.",
-                "time": s4_time + 0.3,
-                "duration": s4_dur - 0.3,
-                "y": "35%",
-                "font_family": "Inter",
-                "font_weight": "900",
-                "font_size": 64,
-                "fill_color": "#FFFFFF",
-            },
-            # 5 Agents Chips
-            {
-                "type": "shape",
-                "shape": "rectangle",
-                "width": "86%",
-                "height": "42%",
-                "fill_color": "#161B26",
-                "stroke_color": "#334155",
-                "stroke_width": 2,
-                "border_radius": 24,
-                "y": "64%",
-                "time": s4_time,
-                "duration": s4_dur,
-            },
-            {
-                "type": "text",
-                "text": "ALPHA · MOMENTUM · MACRO",
-                "time": s4_time + 0.5,
-                "duration": s4_dur - 0.5,
-                "y": "55%",
-                "font_family": "Inter",
-                "font_weight": "800",
-                "font_size": 38,
-                "fill_color": "#FFFFFF",
-            },
-            {
-                "type": "text",
-                "text": "DEFENSIVE · CONTRARIAN",
-                "time": s4_time + 0.6,
-                "duration": s4_dur - 0.6,
-                "y": "62%",
-                "font_family": "Inter",
-                "font_weight": "800",
-                "font_size": 38,
-                "fill_color": "#CBD5E1",
-            },
-            {
-                "type": "text",
-                "text": "ISOLATED CAPITAL: ₹20L EACH",
-                "time": s4_time + 0.8,
-                "duration": s4_dur - 0.8,
-                "y": "71%",
-                "font_family": "Inter",
-                "font_weight": "600",
-                "font_size": 30,
-                "fill_color": "#38BDF8",
-            },
-            {
-                "type": "text",
-                "text": f"CONVERGED EXECUTIONS: {rec.total_trades}",
-                "time": s4_time + 0.9,
-                "duration": s4_dur - 0.9,
-                "y": "77%",
-                "font_family": "Inter",
-                "font_weight": "600",
-                "font_size": 30,
-                "fill_color": "#38BDF8",
-            },
-        ])
+        s4_time, s4_dur = 25.0, 9.0
+        elements.extend(journal_note_scene(s4_time, s4_dur, "FROM THE STRATEGY DESK", pkg.agent_headline, pkg.agent_subheadline, "#4D4DE8"))
 
-        # =====================================================================
-        # SCENE 5: RISK & SAFETY (34.0s – 43.0s)
-        # 34 TradeGuard gates, risk preservation
-        # =====================================================================
-        s5_time = 34.0
-        s5_dur = 9.0
+        s5_time, s5_dur = 34.0, 9.0
+        elements.extend(journal_note_scene(s5_time, s5_dur, "RISK & SAFETY · PAPER ORDER CHECKS", pkg.risk_headline, pkg.risk_subheadline, "#E6AE43"))
 
-        elements.extend([
-            {
-                "type": "text",
-                "text": "CENTRAL RISK GOVERNANCE",
-                "time": s5_time,
-                "duration": s5_dur,
-                "y": "18%",
-                "font_family": "Inter",
-                "font_weight": "800",
-                "font_size": 36,
-                "fill_color": "#94A3B8",
-                "letter_spacing": 3,
-            },
-            {
-                "type": "text",
-                "text": "BEFORE NEXUS",
-                "time": s5_time + 0.2,
-                "duration": s5_dur - 0.2,
-                "y": "28%",
-                "font_family": "Inter",
-                "font_weight": "900",
-                "font_size": 62,
-                "fill_color": "#FFD700",
-            },
-            {
-                "type": "text",
-                "text": "TRADES A RUPEE...",
-                "time": s5_time + 0.3,
-                "duration": s5_dur - 0.3,
-                "y": "35%",
-                "font_family": "Inter",
-                "font_weight": "900",
-                "font_size": 62,
-                "fill_color": "#FFFFFF",
-            },
-            {
-                "type": "shape",
-                "shape": "rectangle",
-                "width": "86%",
-                "height": "40%",
-                "fill_color": "#161B26",
-                "stroke_color": "#FFD700",
-                "stroke_width": 3,
-                "border_radius": 24,
-                "y": "64%",
-                "time": s5_time,
-                "duration": s5_dur,
-            },
-            {
-                "type": "text",
-                "text": "🛡️ 34 TRADEGUARD GATES",
-                "time": s5_time + 0.5,
-                "duration": s5_dur - 0.5,
-                "y": "54%",
-                "font_family": "Inter",
-                "font_weight": "800",
-                "font_size": 38,
-                "fill_color": "#FFFFFF",
-            },
-            {
-                "type": "text",
-                "text": "POSITION SIZING · VOLATILITY",
-                "time": s5_time + 0.6,
-                "duration": s5_dur - 0.6,
-                "y": "61%",
-                "font_family": "Inter",
-                "font_weight": "700",
-                "font_size": 32,
-                "fill_color": "#CBD5E1",
-            },
-            {
-                "type": "text",
-                "text": "DRAWDOWN · EXPOSURE LIMITS",
-                "time": s5_time + 0.7,
-                "duration": s5_dur - 0.7,
-                "y": "67%",
-                "font_family": "Inter",
-                "font_weight": "700",
-                "font_size": 32,
-                "fill_color": "#94A3B8",
-            },
-            {
-                "type": "text",
-                "text": pkg.risk_subheadline,
-                "time": s5_time + 0.8,
-                "duration": s5_dur - 0.8,
-                "y": "74%",
-                "width": "80%",
-                "font_family": "Inter",
-                "font_weight": "600",
-                "font_size": 32,
-                "fill_color": "#FDE047",
-            },
-        ])
+        s6_time, s6_dur = 43.0, 9.0
+        elements.extend(journal_note_scene(s6_time, s6_dur, "WHAT THE SAVED DATA SHOWS", pkg.why_headline, pkg.why_subheadline, "#168F83"))
 
-        # =====================================================================
-        # SCENE 6: THE WHY (43.0s – 52.0s)
-        # AI quantitative rationale & lessons
-        # =====================================================================
-        s6_time = 43.0
-        s6_dur = 9.0
-
-        ai_takeaway = (ai.executive_summary if ai else "Disciplined execution aligned with alpha thesis.")[:110]
-
-        elements.extend([
-            {
-                "type": "text",
-                "text": "WHAT DID AI LEARN?",
-                "time": s6_time,
-                "duration": s6_dur,
-                "y": "18%",
-                "font_family": "Inter",
-                "font_weight": "800",
-                "font_size": 36,
-                "fill_color": "#94A3B8",
-                "letter_spacing": 3,
-            },
-            {
-                "type": "text",
-                "text": "WHY DID IT WORK?",
-                "time": s6_time + 0.2,
-                "duration": s6_dur - 0.2,
-                "y": "32%",
-                "font_family": "Inter",
-                "font_weight": "900",
-                "font_size": 68,
-                "fill_color": "#FFFFFF",
-            },
-            {
-                "type": "shape",
-                "shape": "rectangle",
-                "width": "86%",
-                "height": "42%",
-                "fill_color": "#131822",
-                "stroke_color": "#00F0FF",
-                "stroke_width": 3,
-                "border_radius": 24,
-                "y": "64%",
-                "time": s6_time,
-                "duration": s6_dur,
-            },
-            {
-                "type": "text",
-                "text": ai_takeaway,
-                "time": s6_time + 0.5,
-                "duration": s6_dur - 0.5,
-                "y": "62%",
-                "width": "78%",
-                "font_family": "Inter",
-                "font_weight": "700",
-                "font_size": 38,
-                "fill_color": "#E2E8F0",
-                "line_height": 1.35,
-            },
-        ])
-
-        # =====================================================================
-        # SCENE 7: WHAT'S NEXT (52.0s – 62.0s)
-        # Catalysts, watchlists & levels
-        # =====================================================================
-        s7_time = 52.0
-        s7_dur = 10.0
-
-        watch_clean = (ai.tomorrow_watchlist if ai else "Nifty heavyweights, Banking sector, Volatility index")[:90]
-
-        elements.extend([
-            {
-                "type": "text",
-                "text": "FORWARD INTELLIGENCE",
-                "time": s7_time,
-                "duration": s7_dur,
-                "y": "18%",
-                "font_family": "Inter",
-                "font_weight": "800",
-                "font_size": 36,
-                "fill_color": "#94A3B8",
-                "letter_spacing": 3,
-            },
-            {
-                "type": "text",
-                "text": "WHAT'S NEXT",
-                "time": s7_time + 0.2,
-                "duration": s7_dur - 0.2,
-                "y": "30%",
-                "font_family": "Inter",
-                "font_weight": "900",
-                "font_size": 64,
-                "fill_color": "#38BDF8",
-            },
-            {
-                "type": "text",
-                "text": "FOR TOMORROW?",
-                "time": s7_time + 0.3,
-                "duration": s7_dur - 0.3,
-                "y": "37%",
-                "font_family": "Inter",
-                "font_weight": "900",
-                "font_size": 64,
-                "fill_color": "#FFFFFF",
-            },
-            {
-                "type": "shape",
-                "shape": "rectangle",
-                "width": "86%",
-                "height": "40%",
-                "fill_color": "#161B26",
-                "stroke_color": "#38BDF8",
-                "stroke_width": 3,
-                "border_radius": 24,
-                "y": "66%",
-                "time": s7_time,
-                "duration": s7_dur,
-            },
-            {
-                "type": "text",
-                "text": "CATALYST WATCHLIST:\n" + watch_clean,
-                "time": s7_time + 0.5,
-                "duration": s7_dur - 0.5,
-                "y": "64%",
-                "width": "78%",
-                "font_family": "Inter",
-                "font_weight": "700",
-                "font_size": 36,
-                "fill_color": "#FFFFFF",
-                "line_height": 1.4,
-            },
-        ])
+        s7_time, s7_dur = 52.0, 10.0
+        elements.extend(journal_note_scene(s7_time, s7_dur, "A LOOK AHEAD · NOT A TRADE INSTRUCTION", pkg.next_headline, pkg.next_subheadline, "#4D4DE8"))
 
         # =====================================================================
         # SCENE 8: CLOSE & BRANDING (62.0s – 70.0s)
@@ -967,37 +687,37 @@ class CreatomateVideoService:
         elements.extend([
             {
                 "type": "text",
-                "text": "NEXUS AI",
+                "text": "NEXUS MARKET JOURNAL",
                 "time": s8_time,
                 "duration": s8_dur,
                 "y": "32%",
                 "font_family": "Inter",
                 "font_weight": "900",
                 "font_size": 96,
-                "fill_color": "#00F0FF",
+                "fill_color": "#4D4DE8",
                 "letter_spacing": 6,
             },
             {
                 "type": "text",
-                "text": "TRADE SMARTER.",
+                "text": "A DAY AT THE PAPER DESK.",
                 "time": s8_time + 0.3,
                 "duration": s8_dur - 0.3,
                 "y": "45%",
                 "font_family": "Inter",
                 "font_weight": "800",
                 "font_size": 52,
-                "fill_color": "#FFFFFF",
+                "fill_color": "#2D2B4B",
             },
             {
                 "type": "text",
-                "text": "LIVE BETTER.",
+                "text": "RECAP, CLEARLY TOLD.",
                 "time": s8_time + 0.4,
                 "duration": s8_dur - 0.4,
                 "y": "52%",
                 "font_family": "Inter",
                 "font_weight": "800",
                 "font_size": 52,
-                "fill_color": "#00F0FF",
+                "fill_color": "#4D4DE8",
             },
             # Strict Compliance Banner
             {
@@ -1005,7 +725,7 @@ class CreatomateVideoService:
                 "shape": "rectangle",
                 "width": "88%",
                 "height": "16%",
-                "fill_color": "#1E293B",
+                "fill_color": "#EFEDFF",
                 "border_radius": 16,
                 "y": "76%",
                 "time": s8_time,
@@ -1013,7 +733,7 @@ class CreatomateVideoService:
             },
             {
                 "type": "text",
-                "text": "100% PAPER TRADING SIMULATION · NOT FINANCIAL ADVICE",
+                "text": "SIMULATED PAPER TRADING · NO REAL ORDERS",
                 "time": s8_time + 0.4,
                 "duration": s8_dur - 0.4,
                 "y": "73%",
@@ -1021,11 +741,11 @@ class CreatomateVideoService:
                 "font_family": "Inter",
                 "font_weight": "600",
                 "font_size": 22,
-                "fill_color": "#E2E8F0",
+                "fill_color": "#636D78",
             },
             {
                 "type": "text",
-                "text": "MODELLED DERIVATIVES & SYSTEMATIC ALGORITHMS",
+                "text": "THIS RECAP USES THE SAVED PAPER LEDGER",
                 "time": s8_time + 0.5,
                 "duration": s8_dur - 0.5,
                 "y": "79%",
@@ -1033,7 +753,7 @@ class CreatomateVideoService:
                 "font_family": "Inter",
                 "font_weight": "600",
                 "font_size": 20,
-                "fill_color": "#94A3B8",
+                "fill_color": "#6B7280",
             },
         ])
 
@@ -1065,7 +785,7 @@ class CreatomateVideoService:
                 "shape": "rectangle",
                 "width": "100%",
                 "height": "100%",
-                "fill_color": "#0B0E14",
+                "fill_color": "#F8F5ED",
                 "duration": 1.0,
             },
             # 2. Glowing Accent Border Frame
@@ -1074,7 +794,7 @@ class CreatomateVideoService:
                 "shape": "rectangle",
                 "width": "96%",
                 "height": "93%",
-                "fill_color": "rgba(11, 14, 20, 0.4)",
+                "fill_color": "rgba(45, 43, 75, 0.08)",
                 "stroke_color": accent_color,
                 "stroke_width": 6,
                 "border_radius": 24,
@@ -1083,11 +803,11 @@ class CreatomateVideoService:
             # 3. Top Branding Tag
             {
                 "type": "text",
-                "text": "NEXUS AI",
+                "text": "NEXUS MARKET JOURNAL",
                 "font_family": "Inter",
                 "font_weight": "900",
                 "font_size": 42,
-                "fill_color": "#FFFFFF",
+                "fill_color": "#2D2B4B",
                 "x": "16%",
                 "y": "16%",
                 "letter_spacing": 4,
@@ -1099,7 +819,7 @@ class CreatomateVideoService:
                 "shape": "rectangle",
                 "width": "30%",
                 "height": "8%",
-                "fill_color": "#161B26",
+                "fill_color": "#FFFDF8",
                 "stroke_color": accent_color,
                 "stroke_width": 2,
                 "border_radius": 20,
@@ -1125,7 +845,7 @@ class CreatomateVideoService:
                 "font_family": "Inter",
                 "font_weight": "900",
                 "font_size": 110,
-                "fill_color": accent_color if pkg.thumbnail_template in ("RESULT", "SIGNAL") else "#FFFFFF",
+                "fill_color": accent_color if pkg.thumbnail_template in ("RESULT", "SIGNAL") else "#2D2B4B",
                 "y": "46%",
                 "duration": 1.0,
             },
@@ -1136,18 +856,18 @@ class CreatomateVideoService:
                 "font_family": "Inter",
                 "font_weight": "800",
                 "font_size": 44,
-                "fill_color": "#E2E8F0",
+                "fill_color": "#636D78",
                 "y": "68%",
                 "duration": 1.0,
             },
             # 7. Bottom Footnote Pill
             {
                 "type": "text",
-                "text": "AUTONOMOUS MULTI-AGENT INTELLIGENCE",
+                "text": "SIMULATED PAPER SESSION",
                 "font_family": "Inter",
                 "font_weight": "700",
                 "font_size": 22,
-                "fill_color": "#64748B",
+                "fill_color": "#77788B",
                 "y": "86%",
                 "letter_spacing": 2,
                 "duration": 1.0,
@@ -1212,30 +932,65 @@ class CreatomateVideoService:
         report_date = reconciliation.report_date or datetime.now().strftime("%Y-%m-%d")
         net_pnl = reconciliation.net_pnl
         total_trades = reconciliation.total_trades
+        evidence_available = (
+            reconciliation.trading_status != "DATA_UNAVAILABLE"
+            and reconciliation.data_sufficiency != "INSUFFICIENT_EVIDENCE"
+        )
 
-        # Resolve local audio path
+        # Use only the narration attached to this report. Never pick up a stale
+        # "latest" audio file from an earlier session.
         resolved_audio = None
-        if audio_url_or_path and os.path.exists(audio_url_or_path):
-            resolved_audio = os.path.abspath(audio_url_or_path)
-        else:
-            default_audio = os.path.abspath("web_app/reports/audio/nexus_report_latest.mp3")
-            if os.path.exists(default_audio):
-                resolved_audio = default_audio
+        downloaded_audio = None
+        if audio_url_or_path:
+            audio_ref = str(audio_url_or_path).strip()
+            if audio_ref.startswith(("https://", "http://")):
+                try:
+                    with urllib.request.urlopen(audio_ref, timeout=25) as response:
+                        audio_bytes = response.read()
+                    if not audio_bytes:
+                        raise ValueError("empty narration response")
+                    with tempfile.NamedTemporaryFile(prefix="nexus_narration_", suffix=".mp3", delete=False) as audio_file:
+                        audio_file.write(audio_bytes)
+                        downloaded_audio = audio_file.name
+                    resolved_audio = downloaded_audio
+                except Exception as exc:
+                    logger.warning("Could not retrieve narration audio (%s)", type(exc).__name__)
+                    return VideoRenderResult(
+                        status="VIDEO_RENDER_FAILED",
+                        provider="nexus_local_engine",
+                        error_message="Narration audio could not be retrieved for this video.",
+                    )
+            elif os.path.isfile(audio_ref) and os.path.getsize(audio_ref) > 0:
+                resolved_audio = os.path.abspath(audio_ref)
+            else:
+                return VideoRenderResult(
+                    status="VIDEO_RENDER_FAILED",
+                    provider="nexus_local_engine",
+                    error_message="The narration audio file is missing or empty.",
+                )
 
         # Determine duration from audio asset
         duration_sec = 70.0
         if resolved_audio:
             try:
-                probe_swift = f'''
+                if shutil.which("ffprobe"):
+                    probe = subprocess.run(
+                        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", resolved_audio],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    if probe.returncode == 0 and probe.stdout.strip():
+                        duration_sec = max(10.0, float(probe.stdout.strip()))
+                else:
+                    probe_swift = f'''
 import AVFoundation
 let url = URL(fileURLWithPath: "{resolved_audio}")
 let asset = AVURLAsset(url: url)
 print(asset.duration.seconds)
 '''
-                res = subprocess.run(["swift", "-e", probe_swift], capture_output=True, text=True, timeout=10)
-                dur_str = res.stdout.strip()
-                if dur_str:
-                    duration_sec = max(10.0, float(dur_str))
+                    res = subprocess.run(["swift", "-e", probe_swift], capture_output=True, text=True, timeout=10)
+                    dur_str = res.stdout.strip()
+                    if dur_str:
+                        duration_sec = max(10.0, float(dur_str))
             except Exception as e:
                 logger.warning("Could not probe audio duration: %s; using 70.0s", e)
 
@@ -1251,200 +1006,115 @@ print(asset.duration.seconds)
         font_sub = self._resolve_font(28, bold=False)
         font_badge = self._resolve_font(30, bold=True)
 
-        # Story Acts
+        # Every scene is assembled from reconciled report fields. No synthetic
+        # market claims, agent votes, or risk outcomes are added by the renderer.
+        journal_accents = [
+            (22, 143, 131), (77, 77, 232), (239, 128, 104), (230, 174, 67),
+            (25, 138, 102), (77, 77, 232), (22, 143, 131), (239, 128, 104),
+        ]
+        scene_specs = [
+            ("NEXUS MARKET JOURNAL", f"PAPER SESSION · {report_date}", pkg.hook, "SESSION RECAP", [pkg.result_headline, pkg.result_subheadline]),
+            ("THE PAPER RESULT", "FROM THE SAVED LEDGER", pkg.result_headline, "SESSION RESULT", [
+                pkg.result_subheadline,
+                f"Paper trades recorded: {total_trades}" if evidence_available else "Trade count and outcome are not confirmed.",
+            ]),
+            ("TRADE NOTES", "WHAT THE LEDGER RECORDED", pkg.trade_headline, "TRADE DETAILS", [pkg.trade_subheadline]),
+            ("STRATEGY DESKS", "RECORDED STRATEGY ACTIVITY", pkg.agent_headline, "STRATEGY NOTE", [pkg.agent_subheadline]),
+            ("RISK & SAFETY", "CHECKS RECORDED FOR THE SESSION", pkg.risk_headline, "SAFETY NOTE", [pkg.risk_subheadline]),
+            ("SESSION CONTEXT", "WHAT THE SAVED DATA SHOWS", pkg.why_headline, "CONTEXT", [pkg.why_subheadline]),
+            ("LOOKING AHEAD", "NOT A TRADE INSTRUCTION", pkg.next_headline, "NEXT SESSION", [pkg.next_subheadline]),
+            ("A NOTE FROM NEXUS", "PAPER TRADING · SIMULATED ONLY", pkg.close_headline, "THE JOURNAL", [
+                f"Session covered: {report_date}",
+                "Results come from the saved paper ledger." if evidence_available else "Execution evidence could not be confirmed.",
+            ]),
+        ]
         scenes = [
             {
-                "id": 1,
-                "title": "NEXUS INTELLIGENCE REPORT",
-                "subtitle": f"SESSION DISCOVERY — {report_date}",
-                "headline": getattr(pkg, "hook", "What did NEXUS discover today?"),
-                "badge": "ACT 1: THE DISCOVERY",
-                "badge_color": (0, 230, 118),
-                "accent": (0, 230, 118),
-                "content": [
-                    "• 5 Autonomous Multi-Agent Systems Deployed",
-                    "• Full Nifty 50 Constituent Universe Scanned",
-                    "• Continuous Real-Time Order Flow Surveillance",
-                    "• All Algorithmic Constraints Validated",
-                ],
-            },
-            {
-                "id": 2,
-                "title": "DAILY EXECUTION AUDIT",
-                "subtitle": "SETTLED LEDGER POSITION RECONCILIATION",
-                "headline": f"NET P&L: INR {net_pnl:,.2f}",
-                "badge": "ACT 2: THE RESULTS",
-                "badge_color": (0, 230, 118),
-                "accent": (0, 230, 118),
-                "content": [
-                    f"• Executed Trades: {total_trades}",
-                    "• Capital Preservation: 100.0% Intact",
-                    "• Maximum Drawdown: 0.00%",
-                    "• Slippage / Market Impact: 0 bps",
-                ],
-            },
-            {
-                "id": 3,
-                "title": "DISCIPLINED CAPITAL DEFENSE",
-                "subtitle": "HIGH PROBABILITY FILTER INVARIANT",
-                "headline": "ZERO-TRADE CAPITAL PROTECTION",
-                "badge": "ACT 3: THE TRADE DECISION",
-                "badge_color": (96, 165, 250),
-                "accent": (96, 165, 250),
-                "content": [
-                    "• Signal Conviction Threshold: 75% Consensus",
-                    "• Market Conditions: Choppy / Indecisive Spread",
-                    "• Action: Systematic Abstention",
-                    "• 'The best trade is avoiding a low-edge trade.'",
-                ],
-            },
-            {
-                "id": 4,
-                "title": "5-AGENT CONSENSUS BATTLE",
-                "subtitle": "MULTI-AGENT VOTING MATRIX",
-                "headline": "CONVERGENCE SURVEILLANCE",
-                "badge": "ACT 4: THE AI BATTLE",
-                "badge_color": (168, 85, 247),
-                "accent": (168, 85, 247),
-                "content": [
-                    "• Momentum Agent: NEUTRAL-FLAT",
-                    "• Value & Mean Reversion: DIVERGENT SPREAD",
-                    "• Event Sentiment Agent: MODERATELY BULLISH",
-                    "• Macro & Liquidity Agent: DEFENSIVE SIZING",
-                    "• Consensus Resolution: ZERO RISK ALLOCATION",
-                ],
-            },
-            {
-                "id": 5,
-                "title": "TRADEGUARD 34 GATES",
-                "subtitle": "INSTITUTIONAL RISK FORTRESS",
-                "headline": "ACTIVE RISK SHIELD",
-                "badge": "ACT 5: RISK & SAFETY",
-                "badge_color": (239, 68, 68),
-                "accent": (239, 68, 68),
-                "content": [
-                    "• Circuit Limit Band Interceptor: ARMED",
-                    "• Data Freshness & Staleness Guard: PASS",
-                    "• Volatility & Gap Invalidation Filter: SECURE",
-                    "• Broker Ghost Position Reconciler: 0 DIVERGENCE",
-                    "• Automated Kill-Switch Protocol: STANDBY",
-                ],
-            },
-            {
-                "id": 6,
-                "title": "QUANTITATIVE ATTRIBUTION",
-                "subtitle": "FACTOR EXPOSURE & REGIME DECOMPOSITION",
-                "headline": "ALPHA DECOMPOSITION",
-                "badge": "ACT 6: THE WHY",
-                "badge_color": (245, 158, 11),
-                "accent": (245, 158, 11),
-                "content": [
-                    "• Nifty 50 Factor Beta Exposure: 0.00x",
-                    "• Sector Divergence: PSU Banks +1.2% vs IT -0.8%",
-                    "• Crude Oil Downside Catalyst: Margin Support",
-                    "• Quantitative Edge Maintained: 100%",
-                ],
-            },
-            {
-                "id": 7,
-                "title": "TOMORROW'S WATCHLIST",
-                "subtitle": "HIGH-CONVICTION CATALYST RADAR",
-                "headline": "NIFTY 50 SETUP ZONES",
-                "badge": "ACT 7: WHAT'S NEXT",
-                "badge_color": (16, 185, 129),
-                "accent": (16, 185, 129),
-                "content": [
-                    "• Top Setup: RELIANCE Accumulation Level",
-                    "• Banking Catalyst: HDFCBANK & ICICIBANK Spread",
-                    "• Volatility Trigger: Implied Range 24,850 - 25,250",
-                    "• Action Plan: Wait for 5-Agent Directional Lock",
-                ],
-            },
-            {
-                "id": 8,
-                "title": "NEXUS QUANTITATIVE SYSTEM",
-                "subtitle": "AUTONOMOUS ALGORITHMIC TRADING",
-                "headline": "TRANSPARENT PROVENANCE",
-                "badge": "ACT 8: BRAND CLOSE",
-                "badge_color": (0, 230, 118),
-                "accent": (0, 230, 118),
-                "content": [
-                    "• Cryptographic SHA-256 Ledger Audit Trail",
-                    "• Institutional Event-Driven Architecture",
-                    "• Real-Time Web Platform & Live Intelligence",
-                    "• Strict Educational & Paper Trading Invariant",
-                ],
-            },
+                "id": idx + 1,
+                "title": title,
+                "subtitle": subtitle,
+                "headline": headline,
+                "badge": badge,
+                "badge_color": journal_accents[idx],
+                "accent": journal_accents[idx],
+                "content": [str(line) for line in content if line],
+            }
+            for idx, (title, subtitle, headline, badge, content) in enumerate(scene_specs)
         ]
 
         scene_dur = duration_sec / len(scenes)
         scene_images = []
+        paper = (248, 245, 237)
+        ink = (45, 43, 75)
+        muted = (105, 111, 125)
+        card = (255, 253, 248)
+        border = (227, 221, 207)
+        teal = (22, 143, 131)
+
         for sc in scenes:
-            im = Image.new("RGB", (width, height), (11, 15, 25))
+            im = Image.new("RGB", (width, height), paper)
             draw = ImageDraw.Draw(im)
 
-            # Grid
-            for y in range(0, height, 80):
-                draw.line([(0, y), (width, y)], fill=(18, 26, 44), width=1)
-            for x in range(0, width, 80):
-                draw.line([(x, 0), (x, height)], fill=(18, 26, 44), width=1)
+            # Warm paper, faint ruled lines, and a taped note echo the Journal cover.
+            for y in range(195, 1640, 180):
+                draw.line([(80, y), (width - 80, y)], fill=(238, 233, 222), width=1)
+            draw.ellipse((720, 145, 1040, 465), outline=(229, 225, 238), width=3)
+            draw.ellipse((760, 185, 1000, 425), outline=(237, 232, 221), width=2)
+            draw.rounded_rectangle((30, 30, width - 30, height - 30), radius=30, outline=border, width=2)
+            tape_x = 430
+            draw.polygon([(tape_x, 35), (tape_x + 220, 38), (tape_x + 215, 88), (tape_x - 4, 82)], fill=(241, 139, 121))
 
-            accent = sc["accent"]
-            draw.rectangle([(30, 30), (width - 30, height - 30)], outline=accent, width=3)
-            draw.rectangle([(40, 40), (width - 40, height - 40)], outline=(30, 41, 59), width=1)
+            # Running header and session date.
+            draw.text((80, 105), "NEXUS MARKET JOURNAL", fill=ink, font=font_sub)
+            draw.text((width - 390, 105), report_date, fill=muted, font=font_sub)
+            draw.line([(80, 160), (width - 80, 160)], fill=border, width=2)
 
-            # Corners
-            c_len = 60
-            draw.line([(30, 30), (30 + c_len, 30)], fill=accent, width=6)
-            draw.line([(30, 30), (30, 30 + c_len)], fill=accent, width=6)
-            draw.line([(width - 30, 30), (width - 30 - c_len, 30)], fill=accent, width=6)
-            draw.line([(width - 30, 30), (width - 30, 30 + c_len)], fill=accent, width=6)
-            draw.line([(30, height - 30), (30 + c_len, height - 30)], fill=accent, width=6)
-            draw.line([(30, height - 30), (30, height - 30 - c_len)], fill=accent, width=6)
-            draw.line([(width - 30, height - 30), (width - 30 - c_len, height - 30)], fill=accent, width=6)
-            draw.line([(width - 30, height - 30), (width - 30, height - 30 - c_len)], fill=accent, width=6)
+            # A small paper badge instead of a technical HUD label.
+            draw.rounded_rectangle((80, 205, 515, 268), radius=18, fill=(226, 244, 237), outline=(203, 226, 215), width=2)
+            draw.text((103, 218), sc["badge"], fill=sc["accent"], font=font_badge)
+            draw.text((80, 300), sc["title"], fill=muted, font=font_sub)
 
-            # Header
-            draw.text((80, 100), "NEXUS // AUTONOMOUS AI TRADING", fill=(148, 163, 184), font=font_sub)
-            draw.text((width - 380, 100), f"DATE: {report_date}", fill=(148, 163, 184), font=font_sub)
-            draw.line([(80, 150), (width - 80, 150)], fill=(30, 41, 59), width=2)
+            headline_lines = textwrap.wrap(str(sc["headline"]), width=27) or [""]
+            draw.multiline_text((80, 365), "\n".join(headline_lines[:3]), fill=ink, font=font_h1, spacing=7)
 
-            # Badge
-            draw.rounded_rectangle([(80, 200), (480, 260)], radius=12, fill=(20, 29, 47), outline=sc["badge_color"], width=2)
-            draw.text((105, 212), sc["badge"], fill=sc["badge_color"], font=font_badge)
-
-            # Titles
-            draw.text((80, 300), sc["title"], fill=(255, 255, 255), font=font_h1)
-            draw.text((80, 385), sc["subtitle"], fill=(100, 116, 139), font=font_sub)
-
-            # Hero Card
-            draw.rounded_rectangle([(80, 470), (width - 80, 770)], radius=24, fill=(15, 23, 42), outline=accent, width=2)
-            draw.text((120, 510), sc["headline"][:36], fill=(255, 255, 255), font=font_h2)
-
+            # Featured paper card. Only the reconciled session result gets a P&L figure.
+            draw.rounded_rectangle((80, 610, width - 80, 835), radius=26, fill=card, outline=border, width=2)
             if sc["id"] == 2:
-                draw.text((120, 610), f"INR {net_pnl:,.2f}", fill=(0, 230, 118), font=font_metric)
-                draw.text((120, 710), "NET REALIZED RETURN (100% CAPITAL INTACT)", fill=(148, 163, 184), font=font_sub)
+                if evidence_available:
+                    pnl_label = ("+" if net_pnl >= 0 else "−") + f"INR {abs(net_pnl):,.2f}"
+                    pnl_color_rgb = (25, 138, 102) if net_pnl > 0 else (216, 91, 84) if net_pnl < 0 else muted
+                    draw.text((120, 637), pnl_label, fill=pnl_color_rgb, font=font_metric)
+                    draw.text((120, 752), "NET PAPER P&L · SAVED RECONCILIATION", fill=muted, font=font_sub)
+                else:
+                    draw.text((120, 665), "RESULT UNAVAILABLE", fill=muted, font=font_h2)
+                    draw.text((120, 752), "EXECUTION EVIDENCE NOT CONFIRMED", fill=muted, font=font_sub)
             elif sc["id"] == 1:
-                draw.text((120, 610), "5 AI AGENTS RUNNING", fill=(0, 230, 118), font=font_h2)
-                draw.text((120, 690), "LIVE NIFTY 50 REAL-TIME ARBITRAGE & DISCOVERY", fill=(148, 163, 184), font=font_sub)
+                session_metric = (
+                    f"{total_trades} PAPER TRADE" + ("S" if total_trades != 1 else "") if total_trades
+                    else "NO TRADES RECORDED"
+                ) if evidence_available else "SESSION DATA UNAVAILABLE"
+                draw.text((120, 665), session_metric, fill=ink, font=font_h2)
+                draw.text((120, 752), "SIMULATED · FROM THE PAPER LEDGER", fill=muted, font=font_sub)
             else:
-                draw.text((120, 610), "INSTITUTIONAL QUANTITATIVE PROTOCOL", fill=accent, font=font_h2)
-                draw.text((120, 690), "SYSTEMATIC DETERMINISTIC RISK FILTER", fill=(148, 163, 184), font=font_sub)
+                draw.text((120, 665), "PAPER SESSION", fill=sc["accent"], font=font_h2)
+                draw.text((120, 752), "SIMULATED · FROM THE SAVED LEDGER", fill=muted, font=font_sub)
 
-            # Forensic Content Card
-            draw.rounded_rectangle([(80, 830), (width - 80, 1600)], radius=24, fill=(15, 23, 42), outline=(30, 41, 59), width=2)
-            draw.text((120, 870), "KEY FORENSIC TAKEAWAYS", fill=(148, 163, 184), font=font_badge)
-            draw.line([(120, 920), (width - 120, 920)], fill=(30, 41, 59), width=1)
+            # A note card contains only facts supplied by the daily content package.
+            draw.rounded_rectangle((80, 885, width - 80, 1595), radius=26, fill=card, outline=border, width=2)
+            draw.text((120, 925), sc["subtitle"], fill=muted, font=font_badge)
+            draw.line([(120, 980), (width - 120, 980)], fill=border, width=2)
+            start_y = 1035
+            for item in sc["content"]:
+                wrapped = textwrap.wrap(str(item), width=38) or [""]
+                draw.ellipse((124, start_y + 12, 138, start_y + 26), fill=sc["accent"])
+                draw.multiline_text((160, start_y), "\n".join(wrapped[:3]), fill=ink, font=font_body, spacing=6)
+                start_y += max(90, len(wrapped[:3]) * 52 + 28)
+                if start_y > 1500:
+                    break
 
-            start_y = 970
-            for line in sc["content"]:
-                draw.text((130, start_y), line, fill=(241, 245, 249), font=font_body)
-                start_y += 110
-
-            # Footer
-            draw.line([(80, 1680), (width - 80, 1680)], fill=(30, 41, 59), width=2)
-            draw.text((80, 1720), "NEXUS FINANCIAL LABS // NIFTY 50 EVENT ENGINE", fill=(100, 116, 139), font=font_sub)
-            draw.text((width - 320, 1720), "PROVENANCE: VERIFIED", fill=(0, 230, 118), font=font_sub)
+            # Footer makes the paper-only status explicit.
+            draw.line([(80, 1680), (width - 80, 1680)], fill=border, width=2)
+            draw.text((80, 1720), "SIMULATED PAPER TRADING · NO REAL ORDERS", fill=muted, font=font_sub)
 
             bgr = cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
             scene_images.append(bgr)
@@ -1453,111 +1123,65 @@ print(asset.duration.seconds)
         temp_raw_video = f"/tmp/nexus_raw_video_{report_date}.mp4"
         fourcc = cv2.VideoWriter_fourcc(*"avc1")
         writer = cv2.VideoWriter(temp_raw_video, fourcc, fps, (width, height))
+        if not writer.isOpened():
+            if downloaded_audio and os.path.exists(downloaded_audio):
+                os.remove(downloaded_audio)
+            return VideoRenderResult(
+                status="VIDEO_RENDER_FAILED",
+                provider="nexus_local_engine",
+                error_message="The local video encoder could not be opened.",
+            )
 
-        # Check for custom presenter/avatar image
-        avatar_paths = [
-            os.path.abspath("web_app/assets/avatars/presenter.png"),
-            os.path.abspath("web_app/assets/avatars/presenter.jpg"),
-            os.path.abspath("data/avatars/presenter.png"),
+        # Small pastel paper scraps drift around the margins, echoing the
+        # floating journal notes on the site without covering the session text.
+        floating_notes = [
+            (43, 520, 0.1, (239, 128, 104)),
+            (1037, 820, 1.4, (22, 143, 131)),
+            (43, 1240, 2.7, (230, 174, 67)),
+            (1037, 1510, 3.8, (77, 77, 232)),
         ]
-        custom_avatar_img = None
-        for ap in avatar_paths:
-            if os.path.exists(ap):
-                loaded = cv2.imread(ap)
-                if loaded is not None:
-                    custom_avatar_img = loaded
-                    logger.info("Loaded custom replica avatar from: %s", ap)
-                    break
-
-        avatar_w, avatar_h = 240, 240
-        avatar_x, avatar_y = width - avatar_w - 70, height - avatar_h - 220
 
         for frame_idx in range(total_frames):
             current_time = frame_idx / fps
             scene_idx = min(int(current_time / scene_dur), len(scenes) - 1)
             frame = scene_images[scene_idx].copy()
 
-            # Dynamic scanline animation across charts
-            scan_y = int((frame_idx * 16) % height)
-            cv2.line(frame, (30, scan_y), (width - 30, scan_y), (0, 180, 100), 2)
-
-            # Progress bar
-            progress_pct = frame_idx / total_frames
+            # A quiet paper-toned progress rail replaces the synthetic HUD/avatar.
+            progress_pct = frame_idx / max(total_frames, 1)
             bar_width = int((width - 160) * progress_pct)
-            cv2.rectangle(frame, (80, 1800), (width - 80, 1812), (30, 41, 59), -1)
-            cv2.rectangle(frame, (80, 1800), (80 + bar_width, 1812), (0, 230, 118), -1)
+            accent_bgr = tuple(reversed(scenes[scene_idx]["accent"]))
+            rail = (207, 221, 227)
+            cv2.rectangle(frame, (80, 1800), (width - 80, 1812), rail, -1)
+            cv2.rectangle(frame, (80, 1800), (80 + bar_width, 1812), accent_bgr, -1)
 
-            # Scene dots
-            for s_i in range(len(scenes)):
-                dot_x = 80 + int(s_i * ((width - 160) / (len(scenes) - 1)))
-                dot_color = (0, 230, 118) if s_i <= scene_idx else (71, 85, 105)
+            for scene_number in range(len(scenes)):
+                dot_x = 80 + int(scene_number * ((width - 160) / (len(scenes) - 1)))
+                dot_color = accent_bgr if scene_number <= scene_idx else rail
                 cv2.circle(frame, (dot_x, 1840), 6, dot_color, -1)
 
-            # -------------------------------------------------------------
-            # AI Presenter / Talking Cartoon Replica Overlay (Lower Right)
-            # -------------------------------------------------------------
-            center_x = avatar_x + avatar_w // 2
-            center_y = avatar_y + avatar_h // 2
-            radius = avatar_w // 2
-
-            # Speaking audio pulse effect (synchronized to frame rhythm)
-            is_speaking = bool(resolved_audio and current_time < (duration_sec - 1.0))
-            mouth_open = int(abs(np.sin(frame_idx * 0.7)) * 14) if is_speaking else 0
-            glow_thickness = int(2 + abs(np.sin(frame_idx * 0.5)) * 3) if is_speaking else 2
-            glow_color = (0, 230, 118) if is_speaking else (148, 163, 184)
-
-            # Outer glowing avatar ring
-            cv2.circle(frame, (center_x, center_y), radius + 8, glow_color, glow_thickness)
-            cv2.circle(frame, (center_x, center_y), radius + 4, (15, 23, 42), -1)
-
-            if custom_avatar_img is not None:
-                # Resize and blend user's replica photo/cartoon
-                resized_av = cv2.resize(custom_avatar_img, (avatar_w, avatar_h))
-                mask = np.zeros((avatar_h, avatar_w), dtype=np.uint8)
-                cv2.circle(mask, (radius, radius), radius - 2, 255, -1)
-                roi = frame[avatar_y:avatar_y+avatar_h, avatar_x:avatar_x+avatar_w]
-                mask_inv = cv2.bitwise_not(mask)
-                bg = cv2.bitwise_and(roi, roi, mask=mask_inv)
-                fg = cv2.bitwise_and(resized_av, resized_av, mask=mask)
-                frame[avatar_y:avatar_y+avatar_h, avatar_x:avatar_x+avatar_w] = cv2.add(bg, fg)
-            else:
-                # High-tech animated cartoon avatar
-                # Head
-                cv2.circle(frame, (center_x, center_y), radius, (30, 41, 59), -1)
-                cv2.circle(frame, (center_x, center_y - 15), 45, (235, 195, 165), -1) # Face
-                # Hair
-                cv2.ellipse(frame, (center_x, center_y - 45), (45, 28), 0, 180, 360, (25, 25, 35), -1)
-                # Eyes with blinking
-                blink = (frame_idx % 45) < 3
-                if blink:
-                    cv2.line(frame, (center_x - 18, center_y - 20), (center_x - 6, center_y - 20), (30, 30, 30), 2)
-                    cv2.line(frame, (center_x + 6, center_y - 20), (center_x + 18, center_y - 20), (30, 30, 30), 2)
-                else:
-                    cv2.circle(frame, (center_x - 12, center_y - 20), 5, (255, 255, 255), -1)
-                    cv2.circle(frame, (center_x - 12, center_y - 20), 2, (30, 30, 30), -1)
-                    cv2.circle(frame, (center_x + 12, center_y - 20), 5, (255, 255, 255), -1)
-                    cv2.circle(frame, (center_x + 12, center_y - 20), 2, (30, 30, 30), -1)
-                # Mouth (animated lip-sync)
-                if mouth_open > 3:
-                    cv2.ellipse(frame, (center_x, center_y + 8), (10, mouth_open), 0, 0, 360, (140, 40, 40), -1)
-                else:
-                    cv2.line(frame, (center_x - 8, center_y + 8), (center_x + 8, center_y + 8), (140, 40, 40), 2)
-                # Cyber suit
-                cv2.ellipse(frame, (center_x, center_y + 95), (65, 45), 0, 180, 360, (15, 23, 42), -1)
-                cv2.line(frame, (center_x, center_y + 55), (center_x, center_y + 100), (0, 230, 118), 2)
-
-            # Presenter Badge / Tag
-            tag_w, tag_h = 170, 32
-            tag_x, tag_y = center_x - tag_w // 2, avatar_y + avatar_h + 12
-            cv2.rectangle(frame, (tag_x, tag_y), (tag_x + tag_w, tag_y + tag_h), (15, 23, 42), -1)
-            cv2.rectangle(frame, (tag_x, tag_y), (tag_x + tag_w, tag_y + tag_h), glow_color, 1)
-            speaker_label = "SRIKANTH // AI" if is_speaking else "PRESENTER"
-            cv2.putText(frame, speaker_label, (tag_x + 16, tag_y + 21),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.45, glow_color, 1, cv2.LINE_AA)
+            floating_layer = frame.copy()
+            for base_x, base_y, phase, color_rgb in floating_notes:
+                x = int(base_x + math.sin(current_time * 0.72 + phase) * 8)
+                y = int(base_y + math.cos(current_time * 0.58 + phase) * 17)
+                angle = math.sin(current_time * 0.5 + phase) * 8
+                points = cv2.boxPoints(((x, y), (34, 22), angle)).astype(np.int32)
+                color_bgr = tuple(reversed(color_rgb))
+                cv2.fillConvexPoly(floating_layer, points, color_bgr)
+                cv2.polylines(floating_layer, [points], True, (245, 241, 232), 2, cv2.LINE_AA)
+                cv2.line(floating_layer, (x - 8, y), (x + 8, y), (255, 253, 248), 2, cv2.LINE_AA)
+            frame = cv2.addWeighted(floating_layer, 0.58, frame, 0.42, 0)
 
             writer.write(frame)
 
         writer.release()
+        if not os.path.exists(temp_raw_video) or os.path.getsize(temp_raw_video) < 1000:
+            if downloaded_audio and os.path.exists(downloaded_audio):
+                os.remove(downloaded_audio)
+            return VideoRenderResult(
+                status="VIDEO_RENDER_FAILED",
+                provider="nexus_local_engine",
+                error_message="The local video encoder produced no usable frames.",
+            )
 
         # Destination paths
         videos_dir = os.path.abspath("web_app/reports/videos")
@@ -1566,9 +1190,18 @@ print(asset.duration.seconds)
         latest_path = os.path.join(videos_dir, "nexus_daily_report_latest.mp4")
 
         # Audio Muxing via ffmpeg (Linux Cloud Runners) or Swift AVFoundation (macOS)
-        import shutil
         mux_success = False
-        if resolved_audio and os.path.exists(resolved_audio):
+        if resolved_audio:
+            if not os.path.exists(resolved_audio) or os.path.getsize(resolved_audio) == 0:
+                if os.path.exists(temp_raw_video):
+                    os.remove(temp_raw_video)
+                if downloaded_audio and os.path.exists(downloaded_audio):
+                    os.remove(downloaded_audio)
+                return VideoRenderResult(
+                    status="VIDEO_RENDER_FAILED",
+                    provider="nexus_local_engine",
+                    error_message="Narration audio disappeared before the MP4 could be assembled.",
+                )
             if shutil.which("ffmpeg"):
                 try:
                     cmd = ["ffmpeg", "-y", "-i", temp_raw_video, "-i", resolved_audio, "-c:v", "copy", "-c:a", "aac", "-shortest", dated_path]
@@ -1623,16 +1256,70 @@ if let export = AVAssetExportSession(asset: composition, presetName: AVAssetExpo
                     os.remove(swift_script_path)
                 mux_success = os.path.exists(dated_path) and os.path.getsize(dated_path) > 1000
 
-        if not mux_success and os.path.exists(temp_raw_video):
-            # Fallback to copying raw video
+            if mux_success:
+                if not shutil.which("ffprobe"):
+                    mux_success = False
+                else:
+                    try:
+                        probe = subprocess.run(
+                            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "json", dated_path],
+                            capture_output=True, text=True, timeout=15,
+                        )
+                        streams = json.loads(probe.stdout).get("streams", []) if probe.returncode == 0 else []
+                        mux_success = (
+                            any(stream.get("codec_type") == "audio" for stream in streams)
+                            and any(stream.get("codec_type") == "video" for stream in streams)
+                        )
+                    except Exception:
+                        mux_success = False
+
+            if not mux_success:
+                if os.path.exists(dated_path):
+                    os.remove(dated_path)
+                if os.path.exists(temp_raw_video):
+                    os.remove(temp_raw_video)
+                if downloaded_audio and os.path.exists(downloaded_audio):
+                    os.remove(downloaded_audio)
+                return VideoRenderResult(
+                    status="VIDEO_RENDER_FAILED",
+                    provider="nexus_local_engine",
+                    latency_ms=int((time.perf_counter() - start_time) * 1000),
+                    error_message="Narration could not be muxed and verified; silent video output was blocked.",
+                )
+        elif os.path.exists(temp_raw_video):
+            # Direct renderer calls may create a silent visual preview. The
+            # production report pipeline separately requires a successful voice stage.
             shutil.copy2(temp_raw_video, dated_path)
 
         if os.path.exists(temp_raw_video):
             os.remove(temp_raw_video)
+        if downloaded_audio and os.path.exists(downloaded_audio):
+            os.remove(downloaded_audio)
+
+        if not os.path.exists(dated_path) or os.path.getsize(dated_path) < 1000:
+            return VideoRenderResult(
+                status="VIDEO_RENDER_FAILED",
+                provider="nexus_local_engine",
+                latency_ms=int((time.perf_counter() - start_time) * 1000),
+                error_message="The final MP4 was not created successfully.",
+            )
+
+        final_duration_sec = duration_sec
+        if shutil.which("ffprobe"):
+            try:
+                duration_probe = subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", dated_path],
+                    capture_output=True, text=True, timeout=15,
+                )
+                if duration_probe.returncode == 0 and duration_probe.stdout.strip():
+                    probed_duration = float(duration_probe.stdout.strip())
+                    if probed_duration > 0:
+                        final_duration_sec = probed_duration
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                logger.warning("Could not probe final video duration: %s", exc)
 
         # Create latest symlink/copy
         if os.path.exists(dated_path):
-            import shutil
             shutil.copy2(dated_path, latest_path)
 
         latency_ms = int((time.perf_counter() - start_time) * 1000)
@@ -1641,7 +1328,7 @@ if let export = AVAssetExportSession(asset: composition, presetName: AVAssetExpo
             status="SUCCESS",
             render_id=f"LOCAL-VID-{report_date}",
             video_url=f"/reports/videos/nexus_daily_report_{report_date}.mp4",
-            duration_seconds=duration_sec,
+            duration_seconds=final_duration_sec,
             output_format="mp4",
             provider="nexus_local_engine",
             latency_ms=latency_ms,
@@ -1662,47 +1349,47 @@ if let export = AVAssetExportSession(asset: composition, presetName: AVAssetExpo
             return ThumbnailRenderResult(status="THUMBNAIL_RENDER_FAILED", error_message=str(ie))
 
         w, h = 1280, 720
-        im = Image.new("RGB", (w, h), (11, 15, 25))
+        paper = (248, 245, 237)
+        ink = (45, 43, 75)
+        muted = (105, 111, 125)
+        card = (255, 253, 248)
+        border = (227, 221, 207)
+        raw_accent = str(content_package.thumbnail_accent_color or "#4D4DE8").lstrip("#")
+        try:
+            accent = tuple(int(raw_accent[i:i + 2], 16) for i in (0, 2, 4))
+        except (ValueError, IndexError):
+            accent = (77, 77, 232)
+        im = Image.new("RGB", (w, h), paper)
         draw = ImageDraw.Draw(im)
 
-        # Tech Grid
-        for y in range(0, h, 60):
-            draw.line([(0, y), (w, y)], fill=(18, 26, 44), width=1)
-        for x in range(0, w, 60):
-            draw.line([(x, 0), (x, h)], fill=(18, 26, 44), width=1)
+        draw.ellipse((890, -95, 1280, 295), outline=(231, 227, 239), width=3)
+        draw.ellipse((930, -55, 1240, 255), outline=(237, 232, 221), width=2)
+        draw.rounded_rectangle((22, 22, w - 22, h - 22), radius=24, outline=border, width=2)
+        draw.polygon([(520, 18), (760, 20), (755, 56), (516, 52)], fill=(241, 139, 121))
 
-        draw.rectangle([(20, 20), (w - 20, h - 20)], outline=(0, 230, 118), width=4)
-        draw.rectangle([(30, 30), (w - 30, h - 30)], outline=(30, 41, 59), width=1)
+        f_head = self._resolve_font(54, bold=True)
+        f_sub = self._resolve_font(25, bold=False)
+        f_badge = self._resolve_font(22, bold=True)
+        f_metric = self._resolve_font(32, bold=True)
 
-        # Fonts
-        f_head = self._resolve_font(52, bold=True)
-        f_sub = self._resolve_font(28, bold=False)
-        f_badge = self._resolve_font(32, bold=True)
-        f_metric = self._resolve_font(68, bold=True)
+        draw.text((60, 58), "NEXUS MARKET JOURNAL", fill=ink, font=f_sub)
+        draw.text((960, 58), content_package.report_date, fill=muted, font=f_sub)
+        draw.line([(60, 104), (w - 60, 104)], fill=border, width=2)
 
-        # Top Bar
-        draw.text((60, 60), "NEXUS FINANCIAL LABS // NIFTY 50 FORENSIC AUDIT", fill=(148, 163, 184), font=f_sub)
-        draw.text((w - 300, 60), "LIVE INTELLIGENCE", fill=(148, 163, 184), font=f_sub)
-        draw.line([(60, 105), (w - 60, 105)], fill=(30, 41, 59), width=2)
+        badge = content_package.thumbnail_badge_text or "PAPER SESSION"
+        draw.rounded_rectangle((60, 135, 430, 184), radius=18, fill=(226, 244, 237), outline=(203, 226, 215), width=2)
+        draw.text((80, 148), badge[:34], fill=accent, font=f_badge)
 
-        # Badge
-        draw.rounded_rectangle([(60, 130), (520, 185)], radius=10, fill=(20, 29, 47), outline=(0, 230, 118), width=2)
-        draw.text((80, 140), "100% CAPITAL PRESERVATION", fill=(0, 230, 118), font=f_badge)
+        headline = content_package.thumbnail_headline or "PAPER SESSION RECAP"
+        headline_lines = textwrap.wrap(headline, width=25) or [""]
+        draw.multiline_text((60, 225), "\n".join(headline_lines[:2]), fill=ink, font=f_head, spacing=5)
 
-        # Headline
-        headline = content_package.thumbnail_headline or "ZERO CAPITAL RISK: 5 AGENTS DEFEND CAPITAL"
-        draw.text((60, 220), "NEXUS DAILY AUDIT:", fill=(255, 255, 255), font=f_head)
-        draw.text((60, 285), headline[:38], fill=(0, 230, 118), font=f_head)
+        draw.rounded_rectangle((60, 440, w - 60, 590), radius=22, fill=card, outline=border, width=2)
+        metric = content_package.thumbnail_subheadline or "Saved paper trading session"
+        draw.multiline_text((95, 467), "\n".join(textwrap.wrap(metric, width=48)[:2]), fill=accent, font=f_metric, spacing=4)
 
-        # Metric Box
-        draw.rounded_rectangle([(60, 380), (w - 60, 580)], radius=18, fill=(15, 23, 42), outline=(0, 230, 118), width=2)
-        draw.text((100, 410), "INR 0.00 NET P&L  |  0 DRAWDOWN", fill=(0, 230, 118), font=f_metric)
-        draw.text((100, 510), "34 TRADEGUARD GATES ACTIVE  •  5/5 MULTI-AGENT CONSENSUS  •  PROVENANCE VERIFIED", fill=(148, 163, 184), font=f_sub)
-
-        # Footer
-        draw.line([(60, 620), (w - 60, 620)], fill=(30, 41, 59), width=2)
-        draw.text((60, 650), "WATCH THE FULL DAILY TRADE REPORT SHORT", fill=(96, 165, 250), font=f_badge)
-        draw.text((w - 340, 650), "INSTITUTIONAL QUANT", fill=(100, 116, 139), font=f_sub)
+        draw.line([(60, 625), (w - 60, 625)], fill=border, width=2)
+        draw.text((60, 649), "SIMULATED PAPER TRADING · NO REAL ORDERS", fill=muted, font=f_sub)
 
         thumbs_dir = os.path.abspath("web_app/reports/thumbnails")
         os.makedirs(thumbs_dir, exist_ok=True)

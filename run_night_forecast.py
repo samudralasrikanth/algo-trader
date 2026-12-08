@@ -74,7 +74,22 @@ def run_night_forecast_cycle():
     print(f"[*] Model Version          : {version_rec['model_version']} (Regime: {version_rec['regime_version']}, Weights: {version_rec['weights_version']})\n")
     
     print("[1/2] Processing news, macro catalysts, 8-dimension regime, and 5 benchmark baselines...")
-    predictions = generate_all_predictions(target_trade_date=target_trade_date)
+    try:
+        predictions = generate_all_predictions(target_trade_date=target_trade_date)
+    except Exception as exc:
+        completed_at = datetime.now().isoformat()
+        summary = "Forecast blocked because at least one required market price was unavailable or invalid; no predictions were saved."
+        log_job_execution(
+            job_type="PRE_MARKET_NIGHT_FORECAST",
+            started_at=start_time,
+            completed_at=completed_at,
+            status="FAILED",
+            target_date=target_trade_date,
+            records_stored=0,
+            log_summary=summary,
+        )
+        print(f"[!] {summary} ({type(exc).__name__})")
+        raise
     
     print(f"[2/2] Freezing cryptographic prediction snapshots for {len(predictions)} stocks into immutable ledger...")
     for p in predictions:

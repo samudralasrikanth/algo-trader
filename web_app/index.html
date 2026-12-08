@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NEXUS AI — Enterprise Multi-Asset AI Investment Intelligence Platform</title>
+  <title>The Market Journal — NEXUS</title>
+  <meta name="theme-color" content="#f8f5ed">
+  <link rel="icon" type="image/svg+xml" href="/assets/nexus-journal-mark.svg">
+  <link rel="apple-touch-icon" href="/assets/nexus-journal-mark.svg">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,7 +28,7 @@
       <div class="sidebar-mobile-header">
         <div class="sidebar-mobile-brand">
           <div class="sidebar-brand-icon">
-            <span>NX</span>
+            <img src="/assets/nexus-journal-mark.svg" alt="">
           </div>
           <div class="sidebar-mobile-brand-text">
             <span class="sidebar-mobile-brand-title">NEXUS AI</span>
@@ -40,7 +43,7 @@
       <!-- Nexus Brand Logo with Telemetry Pulse (desktop) -->
       <a class="sidebar-brand" onclick="navigate('overview')" href="#/overview" title="NEXUS AI — Executive Command">
         <div class="sidebar-brand-icon">
-          <span>NX</span>
+          <img src="/assets/nexus-journal-mark.svg" alt="">
         </div>
         <span class="sidebar-brand-dot"></span>
       </a>
@@ -114,36 +117,35 @@
       <div class="terminal-header-tier-top">
         <div class="terminal-ribbon" id="terminal-market-ribbon">
           <div class="stitch-ticker-strip">
-            <div class="stitch-ticker-item ribbon-item" onclick="navigate('overview')" title="NIFTY 50 • Observed 15:30 IST">
+            <div class="stitch-ticker-item ribbon-item" onclick="navigate('overview')" title="NIFTY 50 • quote loading">
               <span class="stitch-ticker-symbol ribbon-symbol">NIFTY 50</span>
-              <span class="stitch-ticker-price ribbon-price" id="strip-nifty-val">25,481.30</span>
-              <span class="stitch-ticker-chg ribbon-change positive" id="strip-nifty-chg">▲ +0.64%</span>
+              <span class="stitch-ticker-price ribbon-price" id="strip-nifty-val">--</span>
+              <span class="stitch-ticker-chg ribbon-change" id="strip-nifty-chg">—</span>
             </div>
-            <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('BANK NIFTY')" title="BANK NIFTY • Observed 15:30 IST">
+            <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('BANK NIFTY')" title="BANK NIFTY • quote loading">
               <span class="stitch-ticker-symbol ribbon-symbol">BANK NIFTY</span>
-              <span class="stitch-ticker-price ribbon-price" id="strip-bank-val">52,340.80</span>
-              <span class="stitch-ticker-chg ribbon-change positive" id="strip-bank-chg">▲ +0.48%</span>
+              <span class="stitch-ticker-price ribbon-price" id="strip-bank-val">--</span>
+              <span class="stitch-ticker-chg ribbon-change" id="strip-bank-chg">—</span>
             </div>
-            <div class="stitch-ticker-item ribbon-item" onclick="navigate('analysis', 'pre')" title="INDIA VIX • Observed 15:30 IST">
+            <div class="stitch-ticker-item ribbon-item" onclick="navigate('analysis', 'pre')" title="INDIA VIX • quote loading">
               <span class="stitch-ticker-symbol ribbon-symbol">INDIA VIX</span>
-              <span class="stitch-ticker-price ribbon-price" id="strip-vix-val">13.82</span>
-              <span class="stitch-ticker-chg ribbon-change negative" id="strip-vix-chg">▼ -2.10%</span>
+              <span class="stitch-ticker-price ribbon-price" id="strip-vix-val">--</span>
+              <span class="stitch-ticker-chg ribbon-change" id="strip-vix-chg">—</span>
             </div>
-            <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('USD / INR')" title="USD/INR • Observed 15:30 IST">
+            <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('USD / INR')" title="USD/INR • quote loading">
               <span class="stitch-ticker-symbol ribbon-symbol">USD/INR</span>
-              <span class="stitch-ticker-price ribbon-price" id="strip-usdinr-val">95.09</span>
-              <span class="stitch-ticker-chg ribbon-change positive" id="strip-usdinr-chg">▲ +0.65%</span>
+              <span class="stitch-ticker-price ribbon-price" id="strip-usdinr-val">--</span>
+              <span class="stitch-ticker-chg ribbon-change" id="strip-usdinr-chg">—</span>
             </div>
           </div>
         </div>
         <div class="terminal-header-status-group">
           <div class="header-cutoff-pill">
             <span class="cutoff-dot"></span>
-            <span>15:30 IST HARD CUTOFF</span>
-            <span class="ticker-live-dot" title="Live Streaming Feed Active"></span>
+            <span>NSE CLOSE · 15:30 IST</span>
           </div>
           <div class="header-paper-pill">
-            <span>PAPER TRADING ONLY • MODELLED DERIVATIVES</span>
+            <span>SIMULATED PAPER TRADING</span>
           </div>
         </div>
       </div>
@@ -156,7 +158,10 @@
           <span>Menu</span>
         </button>
 
-        <div class="nexus-header-title"><strong>NEXUS</strong><span>Paper trading desk</span></div>
+        <div class="nexus-header-title"><img src="/assets/nexus-journal-mark.svg" alt=""><strong>NEXUS</strong><span>Market journal</span></div>
+        <div class="header-snapshot-pill" id="header-snapshot-pill">
+          <span class="header-snapshot-dot"></span><span id="header-snapshot-text">Saved market snapshot</span>
+        </div>
         <div class="terminal-search-wrapper" onclick="openCommandPalette()">
           <span class="material-symbols-outlined search-icon">search</span>
           <input type="text" readonly placeholder="Search instrument, strike, algorithm, execution node..." class="terminal-search-input">
@@ -189,11 +194,203 @@
 
     <!-- 3. Main Dynamic Content Container -->
     <main class="main-content">
+      <section class="journal-page-chrome" id="journal-page-chrome" data-page="trades" hidden aria-labelledby="journal-page-title">
+        <header class="journal-page-hero">
+          <div class="journal-page-copy">
+            <a class="journal-return-home" id="journal-return-home" href="#/overview" onclick="navigate('overview')">
+              <img src="/assets/nexus-journal-mark.svg" alt="">
+              <span aria-hidden="true">←</span> Back to the market journal
+            </a>
+            <span class="journal-page-kicker" id="journal-page-kicker">THE PAPER DESK</span>
+            <h1 id="journal-page-title">The paper ledger</h1>
+            <p id="journal-page-intro">Follow the saved decisions, orders, and paper results.</p>
+            <div class="journal-page-trust"><span>SIMULATED TRADES ONLY</span><span id="journal-page-snapshot">Saved snapshot · date not recorded</span></div>
+          </div>
+          <aside class="journal-page-sticker" aria-label="Journal note">
+            <span class="journal-page-sticker-tape" aria-hidden="true"></span>
+            <span class="journal-page-sticker-label" id="journal-page-sticker-label">TODAY’S NOTE</span>
+            <strong id="journal-page-sticker-title">A clearer view of the market</strong>
+            <span id="journal-page-sticker-detail">Paper records, source dates, and the checks behind each decision.</span>
+            <span class="journal-page-sticker-mark" aria-hidden="true">✳</span>
+          </aside>
+        </header>
+        <section class="journal-market-glance journal-market-glance-compact" aria-labelledby="journal-market-page-title">
+          <div class="journal-market-heading">
+            <div>
+              <span class="journal-kicker journal-kicker-coral">MARKET CONTEXT</span>
+              <h2 id="journal-market-page-title">The market, at a glance</h2>
+            </div>
+            <span class="journal-market-date" id="journal-market-date-page">Saved snapshot · date not recorded</span>
+          </div>
+          <div class="journal-market-tape" id="journal-market-tape-page" aria-live="polite"></div>
+        </section>
+        <div class="journal-page-nav-holder" id="journal-page-nav-holder"></div>
+      </section>
 
       <!-- ================================================================= -->
       <!-- VIEW: OVERVIEW (EXECUTIVE HOMEPAGE)                                -->
       <!-- ================================================================= -->
       <div id="view-overview" class="view-panel active overview-simplified">
+
+        <section class="journal-home" id="journal-home" aria-label="NEXUS market journal">
+          <div class="journal-eyebrow-row">
+            <a class="journal-brand-lockup" href="#/overview" onclick="navigate('overview')" aria-label="NEXUS Market Journal home">
+              <img src="/assets/nexus-journal-logo.svg" alt="NEXUS Market Journal">
+            </a>
+            <span class="journal-snapshot-label" id="journal-snapshot-label">Loading saved snapshot…</span>
+          </div>
+
+          <section class="journal-hero" aria-labelledby="journal-hero-title">
+            <div class="journal-hero-copy">
+              <span class="journal-kicker">A clearer look at the trading day</span>
+              <h1 id="journal-hero-title">Markets have a story.<br><em>Let’s read it together.</em></h1>
+              <p>Explore the headlines shaping the market, see what the paper desk recorded, and watch a short recap when you’d rather press play.</p>
+              <div class="journal-hero-actions">
+                <button class="journal-primary-button" onclick="document.getElementById('journal-news')?.scrollIntoView({behavior:'smooth'})">Explore the stories <span aria-hidden="true">↓</span></button>
+                <a class="journal-text-link" href="#/trades" onclick="navigate('trades')">See paper trades <span aria-hidden="true">↗</span></a>
+              </div>
+              <div class="journal-hero-footnote"><span class="journal-footnote-mark">✳</span> Paper trading only · no real money is used</div>
+            </div>
+            <div class="journal-hero-art" aria-label="Illustration of a market journal and market notes">
+              <div class="journal-sunburst" aria-hidden="true"></div>
+              <div class="journal-art-thread" aria-hidden="true"></div>
+              <article class="journal-art-card journal-art-chart" data-parallax="0.045" style="--rotation: 4deg">
+                <span class="journal-art-label">MARKET NOTE</span>
+                <svg viewBox="0 0 240 96" role="img" aria-label="Decorative market line illustration">
+                  <path class="journal-chart-grid" d="M8 20H232M8 48H232M8 76H232" />
+                  <path class="journal-chart-line" d="M10 69 C28 61 31 72 47 55 S69 59 82 43 S101 52 117 38 S139 49 153 28 S176 38 188 22 S211 31 230 12" />
+                  <circle cx="230" cy="12" r="5" class="journal-chart-dot" />
+                </svg>
+                <div class="journal-art-chart-foot"><span>FOLLOW THE THREAD</span><span>↗</span></div>
+              </article>
+              <article class="journal-art-card journal-art-clipping" data-parallax="-0.025" style="--rotation: -7deg">
+                <span class="journal-paperclip" aria-hidden="true"></span>
+                <span class="journal-art-label">TODAY’S CLIPPING</span>
+                <strong>Headlines, context<br>and a little perspective.</strong>
+                <span class="journal-art-scribble" aria-hidden="true">✳</span>
+              </article>
+              <div class="journal-art-sticker" data-parallax="0.03" style="--rotation: 8deg"><span>READ<br>THE<br>MARKET</span><b>✦</b></div>
+              <div class="journal-art-tape" aria-hidden="true"></div>
+            </div>
+          </section>
+
+          <section class="journal-explore-section journal-reveal" aria-labelledby="journal-explore-title">
+            <div class="journal-explore-heading">
+              <div>
+                <span class="journal-kicker journal-kicker-violet">YOUR JOURNAL, YOUR WAY</span>
+                <h2 id="journal-explore-title">Where would you like to go?</h2>
+                <p>Pick a page. We’ll keep the details easy to follow.</p>
+              </div>
+            </div>
+            <div class="journal-explore-grid">
+              <a class="journal-explore-card explore-stories" href="#/news" onclick="navigate('news')">
+                <span class="journal-explore-icon material-symbols-outlined" aria-hidden="true">newspaper</span>
+                <span class="journal-explore-copy"><strong>Market stories</strong><small>Headlines and what they mean</small></span>
+                <span class="journal-explore-arrow" aria-hidden="true">↗</span>
+              </a>
+              <a class="journal-explore-card explore-trades" href="#/trades" onclick="navigate('trades')">
+                <span class="journal-explore-icon material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                <span class="journal-explore-copy"><strong>Paper trades</strong><small>See what the desk recorded</small></span>
+                <span class="journal-explore-arrow" aria-hidden="true">↗</span>
+              </a>
+              <button class="journal-explore-card explore-shorts" type="button" onclick="document.getElementById('journal-short-feature')?.scrollIntoView({behavior:'smooth',block:'center'})">
+                <span class="journal-explore-icon material-symbols-outlined" aria-hidden="true">smart_display</span>
+                <span class="journal-explore-copy"><strong>Watch a Short</strong><small>A quick session recap</small></span>
+                <span class="journal-explore-arrow" aria-hidden="true">↓</span>
+              </button>
+              <a class="journal-explore-card explore-markets" href="#/markets" onclick="navigate('markets')">
+                <span class="journal-explore-icon material-symbols-outlined" aria-hidden="true">show_chart</span>
+                <span class="journal-explore-copy"><strong>Explore markets</strong><small>Browse the wider market</small></span>
+                <span class="journal-explore-arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <details class="journal-more-explore">
+              <summary>More to explore <span aria-hidden="true">＋</span></summary>
+              <div class="journal-more-explore-links">
+                <a href="#/analysis/pre" onclick="navigate('analysis','pre')">Analysis</a>
+                <a href="#/overnight" onclick="navigate('overnight')">Overnight outlook</a>
+                <a href="#/holdings" onclick="navigate('holdings')">Portfolio &amp; strategy desks</a>
+                <a href="#/jobs" onclick="navigate('jobs')">Automation &amp; job health</a>
+                <a href="#/settings/risk" onclick="navigate('settings','risk')">Risk controls</a>
+                <a href="#/settings/readiness" onclick="navigate('settings','readiness')">Readiness guide</a>
+              </div>
+            </details>
+          </section>
+
+          <section class="journal-market-glance journal-reveal" aria-labelledby="journal-market-home-title">
+            <div class="journal-market-heading">
+              <div>
+                <span class="journal-kicker journal-kicker-coral">THE MARKET, AT A GLANCE</span>
+                <h2 id="journal-market-home-title">A few marks before the stories.</h2>
+                <p>Saved market quotes for context. Each mark carries its own source and freshness label.</p>
+              </div>
+              <span class="journal-market-date" id="journal-market-date-home">Saved snapshot · date not recorded</span>
+            </div>
+            <div class="journal-market-tape" id="journal-market-tape-home" aria-live="polite"></div>
+          </section>
+
+          <section class="journal-news-section journal-reveal" id="journal-news" aria-labelledby="journal-news-title">
+            <div class="journal-section-heading">
+              <div>
+                <span class="journal-kicker journal-kicker-coral">THE NEWS DESK</span>
+                <h2 id="journal-news-title">What’s moving the conversation?</h2>
+                <p>Headlines from the saved market snapshot, with a little context to help you explore.</p>
+              </div>
+              <a class="journal-all-link" href="#/news" onclick="navigate('news')">Browse all stories <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="journal-news-stamp" id="journal-news-stamp">SNAPSHOT DATE NOT RECORDED</div>
+            <div class="journal-news-grid" id="journal-news-grid" aria-live="polite"></div>
+          </section>
+
+          <section class="journal-desk-note journal-reveal" aria-label="Latest saved paper trading update">
+            <div class="journal-desk-icon" aria-hidden="true">⌁</div>
+            <div class="journal-desk-copy">
+              <span class="journal-kicker journal-kicker-violet">FROM THE PAPER DESK</span>
+              <h2 id="journal-desk-status">Checking the latest saved run…</h2>
+              <p id="journal-desk-detail">The journal reports saved execution records only.</p>
+              <span id="journal-desk-date" class="journal-desk-date"></span>
+            </div>
+            <a href="#/trades" onclick="navigate('trades')" class="journal-desk-link">Open the paper ledger <span aria-hidden="true">→</span></a>
+          </section>
+
+          <section class="journal-short-feature journal-reveal" id="journal-short-feature" aria-labelledby="journal-short-title">
+            <div class="journal-short-story">
+              <div class="journal-short-snapshot" role="note" aria-label="Saved automation snapshot">
+                <span class="journal-short-snapshot-icon" aria-hidden="true">↻</span>
+                <div class="journal-short-snapshot-copy"><span>LATEST SAVED RUN</span><strong id="journal-short-run-label">Checking saved records…</strong></div>
+                <span class="journal-short-freshness" id="journal-short-run-freshness">Checking snapshot age…</span>
+              </div>
+              <div class="journal-short-main">
+                <div class="journal-short-intro">
+                  <span class="journal-kicker journal-kicker-teal">NEXUS SHORTS · PAPER SESSION</span>
+                  <h2 id="journal-short-title">A session recap,<br>ready to play.</h2>
+                  <p>Watch the saved paper-trading session unfold, then browse the ledger if you want the details.</p>
+                  <div class="journal-short-facts">
+                    <div><span>SESSION COVERED</span><strong id="journal-short-session-date">Date not recorded</strong></div>
+                    <div><span>PAPER TRADES</span><strong id="journal-short-trade-count">Not recorded</strong></div>
+                  </div>
+                  <span class="journal-short-disclaimer">Archived recap · simulated trades only</span>
+                </div>
+                <aside class="journal-short-workflow" aria-label="What the saved run did">
+                  <span class="journal-short-workflow-kicker">FROM SCAN TO SHORT</span>
+                  <h3>What happened that day</h3>
+                  <ol id="journal-short-run-steps" class="journal-short-run-steps" aria-live="polite"></ol>
+                </aside>
+              </div>
+              <div class="journal-short-ops-note" id="journal-short-ops-note" role="status">
+                <span class="journal-short-ops-icon" aria-hidden="true">i</span>
+                <div><strong id="journal-short-ops-title">Saved job notes</strong><p id="journal-short-ops-detail">Current automation health is not included in this page snapshot.</p></div>
+                <a href="#/jobs" onclick="navigate('jobs')">Open job history <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+            <div class="journal-short-player-card">
+              <div class="journal-short-card-top"><span>✦ SESSION FILM</span><span class="journal-short-card-dot"></span></div>
+              <div id="journal-short-content"></div>
+            </div>
+          </section>
+
+          <footer class="journal-footer-note"><span>Made to make the market easier to follow.</span><a href="#/overview" onclick="navigate('overview')">Back to the top ↑</a></footer>
+        </section>
         
         <!-- TOP TACTICAL TELEMETRY STRIP (Dynamic Risk Engine + Central AI Market View + Phase) -->
         <section class="telemetry-strip" id="telemetry-strip">
@@ -674,8 +871,8 @@
         <section class="section-panel">
           <div class="section-header">
             <div class="section-title-group">
-              <h3>📊 NIFTY 50 Equity Intelligence Terminal</h3>
-              <p>Institutional multi-factor analytics, price consensus, expected moves, and agent voting across all 50 constituent stocks.</p>
+              <h3>📊 NIFTY 50, company by company</h3>
+              <p>Compare saved prices, company sectors, and the signals recorded by the paper desk.</p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center;">
               <div class="search-input-wrapper">
@@ -729,9 +926,9 @@
         <section class="hero-overview" style="padding: 16px 20px; margin-bottom: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div style="display: flex; align-items: baseline; gap: 14px;">
-              <span style="font-size: 14px; font-weight: 800; color: var(--text-primary);">NIFTY 50 MODELLED OPTION CHAIN</span>
+              <span style="font-size: 14px; font-weight: 800; color: var(--text-primary);">NIFTY 50 OPTIONS · MODELLED PRICES</span>
               <span class="badge badge-paper">PAPER TRADING</span>
-              <span class="badge badge-modelled">PRICE SOURCE: MODELLED (BLACK-SCHOLES)</span>
+              <span class="badge badge-modelled" title="Indicative prices are calculated by a model; they are not broker quotes.">MODELLED OPTION PRICES</span>
             </div>
             <div style="display: flex; align-items: center; gap: 12px;">
               <span style="font-size: 12px; color: var(--text-muted);">Contract Expiry:</span>
@@ -820,7 +1017,7 @@
         <section class="section-panel">
           <div class="section-header">
             <div class="section-title-group">
-              <h3>📋 Nifty 50 Option Chain (ATM ± 5 Strikes)</h3>
+              <h3>📋 Option prices around the current strike</h3>
               <p>Deterministic Black-Scholes valuation with analytical Delta, Gamma, Theta, and Vega calculated from India VIX.</p>
             </div>
             <div style="display: flex; gap: 8px;">
@@ -871,9 +1068,9 @@
             <div class="section-title-group">
               <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                 <span class="material-symbols-outlined" style="font-size: 26px; color: var(--primary);">account_balance_wallet</span>
-                <h3 style="margin: 0; font-size: 18px;">Portfolio Holdings, Agent P&amp;L &amp; Orders</h3>
+                <h3 style="margin: 0; font-size: 18px;">Your strategy desks and paper holdings</h3>
               </div>
-              <p>Institutional multi-agent portfolio breakdown with isolated ₹20L capital pockets, active equity/options holdings, real-time P&amp;L attribution, and broker execution ledger.</p>
+              <p>See which strategies hold simulated positions, how each paper book is performing, and which orders were recorded.</p>
             </div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
               <span class="badge badge-green">Broker: UPSTOX SANDBOX ACTIVE</span>
@@ -1071,9 +1268,9 @@
             <div class="section-title-group">
               <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                 <span class="material-symbols-outlined" style="font-size: 26px; color: var(--primary);">receipt_long</span>
-                <h3 style="margin: 0; font-size: 18px;">All Bot Trades &amp; Open Positions Ledger</h3>
+                <h3 style="margin: 0; font-size: 18px;">Paper trades and open positions</h3>
               </div>
-              <p>Real-time institutional ledger of all active open positions placed by the 5 autonomous strategy bots, complete order execution fill history, and live Mark-to-Market P&amp;L attribution.</p>
+              <p>Follow each proposal, safety decision, paper fill, and closed position in one dated ledger.</p>
             </div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
               <span class="badge badge-green" id="trades-broker-badge">🟢 Broker: Angel One SmartAPI (Paper Active)</span>
@@ -1336,7 +1533,7 @@
               <div class="section-title-group">
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                   <span class="material-symbols-outlined" style="font-size: 24px; color: var(--primary);">wb_twilight</span>
-                  <h3 style="margin: 0; font-size: 18px;">Pre-Market Opening Intelligence &amp; Regime Forecast</h3>
+                  <h3 style="margin: 0; font-size: 18px;">Before the bell: overnight outlook</h3>
                 </div>
                 <p>Autonomous 08:30 IST pre-market engine: Overnight global synthesis, expected Nifty 50 opening gap, scenario distribution, and sector impact vector.</p>
               </div>
@@ -1632,8 +1829,8 @@
           <section class="section-panel" id="post-video-panel">
             <div class="section-header">
               <div class="section-title-group">
-                <h3>🎬 Daily Video Report &amp; Audio Broadcast</h3>
-                <p>Autonomous 77s 7-Scene Broadcast (Creatomate MP4 + ElevenLabs George Voiceover + YouTube Private Upload).</p>
+                <h3>🎬 The session, in a Short</h3>
+                <p>New recaps pair a natural female voice with visuals from the market journal.</p>
               </div>
               <div style="display: flex; align-items: center; gap: 10px;">
                 <span class="badge badge-green" id="post-video-status-badge">VIDEO READY</span>
@@ -1695,7 +1892,7 @@
           <section class="section-panel" style="margin-bottom: 20px;">
             <div class="section-header">
               <div class="section-title-group">
-                <h3>🛡️ Central Risk Engine &amp; Quantitative Exposure Limits</h3>
+                <h3>🛡️ Risk limits and safety checks</h3>
                 <p>Mandatory independent risk gate. Agents propose; Risk Engine approves or rejects before Paper Broker execution.</p>
               </div>
               <span class="badge badge-green">ALL GATES ACTIVE</span>
@@ -1762,7 +1959,7 @@
           <section class="section-panel">
             <div class="section-header">
               <div class="section-title-group">
-                <h3 style="color: var(--danger);">⚠️ Forensic Failure Taxonomy (F01–F18 Root Cause Audit)</h3>
+                <h3 style="color: var(--danger);">⚠️ Why a paper trade can be stopped</h3>
                 <p>Every failed prediction and loss is cataloged with deterministic root-cause codes to eliminate survivorship bias.</p>
               </div>
             </div>
@@ -1987,9 +2184,9 @@
             <div class="section-title-group">
               <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                 <span class="material-symbols-outlined" style="font-size: 24px; color: var(--primary);">bolt</span>
-                <h3 style="margin: 0; font-size: 18px;">Ad-Hoc Pipeline Execution &amp; Trigger Center</h3>
+                <h3 style="margin: 0; font-size: 18px;">Start or review an automation</h3>
               </div>
-              <p>Trigger autonomous sub-pipelines manually with real-time audit ledger logging, deterministic state capture, and multi-tier reconciliation.</p>
+              <p>Review scheduled work, saved run results, data freshness, and any task that needs attention.</p>
             </div>
             <span class="badge badge-green">4 Pipeline Handlers Online</span>
           </div>
@@ -2339,9 +2536,9 @@
             <div class="section-title-group">
               <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                 <span class="material-symbols-outlined" style="font-size: 24px; color: var(--primary);">newspaper</span>
-                <h3 style="margin: 0; font-size: 18px;">Live Institutional News Wire &amp; Macro Intelligence Feed</h3>
+                <h3 style="margin: 0; font-size: 18px;">Market stories and what they may affect</h3>
               </div>
-              <p>Continuous financial news ingestion cross-referenced against Nifty 50 constituents. Multi-source verified with causal AI impact transmission chains.</p>
+              <p>Browse saved headlines alongside their source, publication time, and the companies they may affect.</p>
             </div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
               <span class="badge badge-green" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -2484,6 +2681,8 @@
       <div id="view-operations" class="view-panel" style="display:none;" aria-hidden="true"></div>
 
     </main>
+
+
 
 
     <!-- ================================================================= -->
@@ -2694,7 +2893,7 @@
       <div class="cmd-palette-box" style="padding: 24px; max-width: 580px;" onclick="event.stopPropagation()">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <span class="badge badge-modelled">MODELLED (BLACK-SCHOLES)</span>
+            <span class="badge badge-modelled" title="Indicative option prices are calculated by a model, not a live broker feed.">MODELLED PRICE</span>
             <span style="font-size: 15px; font-weight: 700;" id="os-title">Option Strike Analysis</span>
           </div>
           <button class="subnav-btn" onclick="closeOptionStrikeModal()">✕</button>

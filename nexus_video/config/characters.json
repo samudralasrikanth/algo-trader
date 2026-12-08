@@ -1,0 +1,151 @@
+{
+  "characters": [
+    {
+      "id": "NEX",
+      "display_name": "NEX",
+      "archetype": "Main Anchor",
+      "species": "human",
+      "age_appearance": "29-32",
+      "personality": ["confident", "composed"],
+      "costume": "Navy suit, crisp white shirt, blue tie (#147DCE), dark styled hair, clean-shaven",
+      "accent_color": "#147DCE",
+      "voice_profile": {
+        "description": "Calm, clear, medium-deep male broadcast baritone",
+        "speaking_rate": 1.0,
+        "provider_voice_env": "NEXUS_VOICE_ID_NEX"
+      },
+      "signature_en": "Let's decode the market.",
+      "signature_te": "మార్కెట్ ఏం చెబుతోందో చూద్దాం.",
+      "reference_assets": {
+        "master_sheet": "references/01_NEX/nex_reference_sheet.jpg",
+        "approved": false
+      }
+    },
+    {
+      "id": "ALPHA",
+      "display_name": "ALPHA",
+      "archetype": "Technical Analyst",
+      "species": "human",
+      "age_appearance": "27-30",
+      "personality": ["analytical", "intelligent"],
+      "costume": "Purple blazer, stylish glasses, tablet, long dark hair",
+      "accent_color": "#9B5DE5",
+      "voice_profile": {
+        "description": "Precise, intelligent female analyst",
+        "speaking_rate": 1.05,
+        "provider_voice_env": "NEXUS_VOICE_ID_ALPHA"
+      },
+      "signature_en": "Data speaks.",
+      "signature_te": "అంచనాలు కాదు, డేటా ముఖ్యం.",
+      "reference_assets": {
+        "master_sheet": "references/02_ALPHA/alpha_reference_sheet.png",
+        "approved": false
+      }
+    },
+    {
+      "id": "BULL",
+      "display_name": "BULL",
+      "archetype": "Bullish Trader",
+      "species": "anthropomorphic_bull",
+      "age_appearance": "adult",
+      "personality": ["energetic", "optimistic"],
+      "costume": "Strong orange-brown bull, green hoodie (#19B978) with upward-arrow emblem, dark athletic pants",
+      "accent_color": "#19B978",
+      "voice_profile": {
+        "description": "Enthusiastic, high-energy male trader",
+        "speaking_rate": 1.1,
+        "provider_voice_env": "NEXUS_VOICE_ID_BULL"
+      },
+      "signature_en": "Buy the dip!",
+      "signature_te": "కొనుగోలుదారులు బలంగా ఉన్నారు!",
+      "reference_assets": {
+        "master_sheet": "references/03_BULL/bull_reference_sheet.jpg",
+        "approved": false
+      }
+    },
+    {
+      "id": "BEAR",
+      "display_name": "BEAR",
+      "archetype": "Bearish Trader",
+      "species": "anthropomorphic_bear",
+      "age_appearance": "adult",
+      "personality": ["skeptical", "challenging"],
+      "costume": "Dark brown bear, structured black and crimson-red jacket, serious expressions",
+      "accent_color": "#E04F5F",
+      "voice_profile": {
+        "description": "Deep, skeptical male contrarian",
+        "speaking_rate": 0.95,
+        "provider_voice_env": "NEXUS_VOICE_ID_BEAR"
+      },
+      "signature_en": "Look closer.",
+      "signature_te": "ఇది నిజమైన బ్రేకౌట్‌నా?",
+      "reference_assets": {
+        "master_sheet": "references/04_BEAR/bear_reference_sheet.png",
+        "approved": false
+      }
+    },
+    {
+      "id": "SHIELD",
+      "display_name": "SHIELD",
+      "archetype": "Risk Manager",
+      "species": "human",
+      "age_appearance": "30-34",
+      "personality": ["strict", "disciplined"],
+      "costume": "Black suit with red accents, hair tied back neatly",
+      "accent_color": "#F4B942",
+      "voice_profile": {
+        "description": "Firm, disciplined female risk officer",
+        "speaking_rate": 1.0,
+        "provider_voice_env": "NEXUS_VOICE_ID_SHIELD"
+      },
+      "signature_en": "Protect capital first.",
+      "signature_te": "ముందు మూలధనాన్ని కాపాడాలి.",
+      "reference_assets": {
+        "master_sheet": "references/05_SHIELD/shield_reference_sheet.png",
+        "approved": false
+      }
+    },
+    {
+      "id": "MACRO",
+      "display_name": "MACRO",
+      "archetype": "Economist",
+      "species": "human",
+      "age_appearance": "58-65",
+      "personality": ["experienced", "thoughtful"],
+      "costume": "Silver hair, classic eyeglasses, navy waistcoat over crisp shirt",
+      "accent_color": "#F4B942",
+      "voice_profile": {
+        "description": "Mature, thoughtful male economist",
+        "speaking_rate": 0.92,
+        "provider_voice_env": "NEXUS_VOICE_ID_MACRO"
+      },
+      "signature_en": "See the bigger picture.",
+      "signature_te": "ప్రపంచ పరిణామాలు మార్కెట్‌ను ప్రభావితం చేస్తాయి.",
+      "reference_assets": {
+        "master_sheet": "references/06_MACRO/macro_reference_sheet.jpg",
+        "approved": false
+      }
+    },
+    {
+      "id": "BYTE",
+      "display_name": "BYTE",
+      "archetype": "AI Assistant",
+      "species": "robot",
+      "age_appearance": "timeless",
+      "personality": ["curious", "witty"],
+      "costume": "Small glossy white-and-blue robot, cyan glowing eyes (#11D5E8), N logo on chest",
+      "accent_color": "#11D5E8",
+      "voice_profile": {
+        "description": "Playful, youthful, gender-neutral AI companion",
+        "speaking_rate": 1.12,
+        "provider_voice_env": "NEXUS_VOICE_ID_BYTE"
+      },
+      "signature_en": "Quick fact!",
+      "signature_te": "ఒక ఆసక్తికరమైన విషయం!",
+      "reference_assets": {
+        "master_sheet": "references/07_BYTE/byte_reference_sheet.png",
+        "approved": false
+      }
+    }
+  ]
+}

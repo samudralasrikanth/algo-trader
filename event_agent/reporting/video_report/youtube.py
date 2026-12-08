@@ -139,14 +139,23 @@ class YouTubePublishService:
         """
         start_time = time.perf_counter()
         target_date = report_data.get("report_date", datetime.now().strftime("%Y-%m-%d"))
-        net_pnl = float(report_data.get("net_pnl", 0.0))
-        pnl_str = f"{'+' if net_pnl >= 0 else ''}₹{net_pnl:,.2f}"
+        trading_status = str(report_data.get("trading_status") or "").upper()
+        data_sufficiency = str(report_data.get("data_sufficiency") or "").upper()
+        evidence_available = (
+            trading_status != "DATA_UNAVAILABLE"
+            and data_sufficiency != "INSUFFICIENT_EVIDENCE"
+        )
+        net_pnl = float(report_data.get("net_pnl") or 0.0) if evidence_available else None
+        pnl_str = f"{'+' if net_pnl >= 0 else ''}₹{net_pnl:,.2f}" if net_pnl is not None else "Not confirmed"
+        total_trades = report_data.get("total_trades", 0) if evidence_available else "Not confirmed"
+        win_rate = report_data.get("win_rate", 0.0) if evidence_available else "Not available"
 
-        title = f"NEXUS Daily Trade Report — {target_date} | {pnl_str} #Shorts"
+        title_result = pnl_str if evidence_available else "Session data unavailable"
+        title = f"NEXUS Market Journal — {target_date} | {title_result} #Shorts"
 
-        top_strat = report_data.get("best_strategy") or "Quantitative Arbitrage"
-        description = f"""NEXUS AI Investment Intelligence
-Daily automated post-market trade report. #Shorts
+        top_strat = (report_data.get("best_strategy") or "Not recorded") if evidence_available else "Not confirmed"
+        description = f"""NEXUS Market Journal
+A short recap of the saved paper-trading session. #Shorts
 
 Trading Mode:
 PAPER TRADING ONLY (Upstox Sandbox)
@@ -155,19 +164,19 @@ Date:
 {target_date}
 
 Trades Executed:
-{report_data.get('total_trades', 0)}
+{total_trades}
 
 Net P&L:
 {pnl_str}
 
 Win Rate:
-{report_data.get('win_rate', 0.0)}%
+{f'{win_rate}%' if evidence_available else win_rate}
 
 Top Strategy:
 {top_strat}
 
-This vertical YouTube Short is automatically generated from recorded NEXUS trading telemetry.
-All trades reconciled against Upstox sandbox. Paper trading only. Zero live capital at risk.
+This vertical Short is generated from the saved NEXUS paper ledger.
+Paper trading only. No live broker orders are shown in this recap.
 
 Tags:
 #Shorts #TradingShorts #NEXUS #NIFTY50 #IndianStockMarket #AITrading #PaperTrading #DailyTradeReport
@@ -175,7 +184,7 @@ Tags:
 
         tags = [
             "Shorts", "TradingShorts", "NEXUS", "NIFTY50", "Indian Stock Market", "Trading",
-            "AI Trading", "Paper Trading", "Market Analysis", "Daily Trade Report"
+            "AI Trading", "Paper Trading", "Market Analysis", "Market Journal"
         ]
 
         token, err = self.get_access_token()

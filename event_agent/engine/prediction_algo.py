@@ -104,6 +104,8 @@ def fetch_stock_market_context(
                     "atr_pct": atr_pct,
                     "price_history_20d": close_history,
                     "price_date": hist.index[-1].strftime("%Y-%m-%d"),
+                    "market_data_available": True,
+                    "market_data_source": "YAHOO_FINANCE",
                 }
     except Exception as e:
         logger.debug(f"Market context fetch fallback for {symbol}: {e}")
@@ -116,6 +118,8 @@ def fetch_stock_market_context(
         "atr_pct": 0.018,
         "price_history_20d": [default_price] * 20,
         "price_date": (cutoff_dt.strftime("%Y-%m-%d") if cutoff_dt else datetime.now().strftime("%Y-%m-%d")),
+        "market_data_available": False,
+        "market_data_source": "STATIC_FALLBACK",
     }
 
 
@@ -213,9 +217,12 @@ def generate_stock_prediction(
 
     # 3. Market Context (Prices, Volatility, History)
     mkt = fetch_stock_market_context(symbol, cutoff_dt=data_cutoff_dt)
+    if mkt.get("market_data_available") is False:
+        raise RuntimeError(f"Market price data unavailable for {symbol}; refusing to lock a fallback-price forecast.")
     base_price = mkt.get("current_price")
-    if base_price is None or math.isnan(base_price) or base_price <= 0:
-        base_price = DEFAULT_PRICES.get(symbol, 1000.0)
+    if base_price is None or not math.isfinite(float(base_price)) or float(base_price) <= 0:
+        raise RuntimeError(f"Market price data invalid for {symbol}; refusing to lock a forecast.")
+    base_price = float(base_price)
     daily_vol = mkt.get("daily_volatility", 0.015)
     if daily_vol is None or math.isnan(daily_vol) or daily_vol <= 0:
         daily_vol = 0.015

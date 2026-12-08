@@ -71,11 +71,20 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           pip install requests pandas yfinance python-dotenv pytest
 
+      - name: Install FFmpeg for narrated MP4 rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | sed -n '1p'
+          ffprobe -version | sed -n '1p'
+
       - name: 4. Validate Production Secrets & Diagnostic Audit
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           UPSTOX_API_KEY: ${{ secrets.UPSTOX_API_KEY }}
           UPSTOX_API_SECRET: ${{ secrets.UPSTOX_API_SECRET }}
           UPSTOX_ACCESS_TOKEN: ${{ secrets.UPSTOX_ACCESS_TOKEN }}
@@ -91,6 +100,7 @@ jobs:
           import os
           secrets = [
               'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'OPENROUTER_API_KEY',
+              'GROQ_API_KEY', 'GEMINI_API_KEY',
               'UPSTOX_API_KEY', 'UPSTOX_API_SECRET', 'UPSTOX_ACCESS_TOKEN',
               'ELEVENLABS_API_KEY', 'CREATOMATE_API_KEY', 'YOUTUBE_CLIENT_ID',
               'YOUTUBE_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN', 'RESEND_API_KEY',
@@ -136,7 +146,8 @@ jobs:
           UPSTOX_ACCESS_TOKEN: ${{ secrets.UPSTOX_ACCESS_TOKEN }}
           UPSTOX_SANDBOX: 'true'
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID || 'JBFqnCBsd6RMkjVDRZzb' }}
+          ELEVENLABS_VOICE_ID: ${{ vars.NEXUS_DAILY_REPORT_VOICE_ID || '21m00Tcm4TlvDq8ikWAM' }}
+          NEXUS_DAILY_REPORT_VOICE_ID: ${{ vars.NEXUS_DAILY_REPORT_VOICE_ID || '21m00Tcm4TlvDq8ikWAM' }}
           CREATOMATE_API_KEY: ${{ secrets.CREATOMATE_API_KEY }}
           CREATOMATE_TEMPLATE_ID: ${{ vars.CREATOMATE_TEMPLATE_ID || '' }}
           VIDEO_ENGINE: ${{ vars.VIDEO_ENGINE || 'local' }}
@@ -169,7 +180,7 @@ jobs:
           NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || 'f5474525-5305-4487-b0d8-e5b66d0566cb' }}
         run: |
           if [ -n "$NETLIFY_AUTH_TOKEN" ]; then
-            npx -y netlify-cli deploy --dir=web_app --site "$NETLIFY_SITE_ID" --prod --no-build || true
+            npx -y netlify-cli deploy --dir=web_app --site "$NETLIFY_SITE_ID" --prod --no-build
           else
             echo "NETLIFY_AUTH_TOKEN not provided; skipping static deploy."
           fi

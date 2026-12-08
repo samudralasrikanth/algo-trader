@@ -6,7 +6,7 @@ Converts daily narration script into professional financial-news audio using Ele
 Invariants:
 - Never substitutes fake audio.
 - On error: status = 'VOICE_GENERATION_FAILED' with full error telemetry.
-- Default premade voice: 'JBFqnCBsd6RMkjVDRZzb' (George - Professional News).
+- Default narrator: Rachel, a warm expressive female voice suited to short-form narration.
 """
 
 from dataclasses import asdict, dataclass, field
@@ -48,8 +48,8 @@ class ElevenLabsVoiceService:
     ElevenLabs API v1 client for daily financial news narration.
     """
 
-    DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # George (premade professional voice)
-    MODEL_ID = "eleven_turbo_v2_5"
+    DEFAULT_VOICE_ID = "21m00Tcm4TlvDq8ikWAM"  # Rachel (female, expressive social narration)
+    MODEL_ID = "eleven_multilingual_v2"
 
     def __init__(
         self,
@@ -58,7 +58,7 @@ class ElevenLabsVoiceService:
         output_dir: Optional[Path] = None,
     ):
         self.api_key = api_key or os.environ.get("ELEVENLABS_API_KEY")
-        self.voice_id = voice_id or os.environ.get("ELEVENLABS_VOICE_ID") or self.DEFAULT_VOICE_ID
+        self.voice_id = voice_id or os.environ.get("NEXUS_DAILY_REPORT_VOICE_ID") or self.DEFAULT_VOICE_ID
         self.output_dir = output_dir or AUDIO_DIR
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.model_id = self.MODEL_ID
@@ -103,9 +103,9 @@ class ElevenLabsVoiceService:
             "text": script_text,
             "model_id": self.MODEL_ID,
             "voice_settings": {
-                "stability": 0.5,
-                "similarity_boost": 0.75,
-                "style": 0.15,
+                "stability": 0.4,
+                "similarity_boost": 0.78,
+                "style": 0.0,
                 "use_speaker_boost": True,
             },
         }).encode("utf-8")

@@ -1,0 +1,92 @@
+{
+  "daily_schedule_ist": [
+    {
+      "slot_id": "morning_brief",
+      "time_ist": "08:30",
+      "format_id": "nifty_morning_brief",
+      "title": "NIFTY Morning Brief",
+      "characters": ["NEX", "MACRO"],
+      "enabled_month_1": true
+    },
+    {
+      "slot_id": "market_wrap",
+      "time_ist": "16:00",
+      "format_id": "market_wrap",
+      "title": "Market Wrap",
+      "characters": ["NEX", "ALPHA", "SHIELD"],
+      "enabled_month_1": true
+    }
+  ],
+  "formats": {
+    "nifty_morning_brief": {
+      "label": "NIFTY Morning Brief",
+      "target_duration_sec": 50,
+      "characters": ["NEX", "MACRO"],
+      "studio_background": "newsroom_morning",
+      "beats": [
+        { "id": "hook", "start_sec": 0, "end_sec": 3, "speaker": "NEX" },
+        { "id": "situation", "start_sec": 3, "end_sec": 12, "speaker": "NEX" },
+        { "id": "analysis", "start_sec": 12, "end_sec": 30, "speaker": "MACRO" },
+        { "id": "evidence", "start_sec": 30, "end_sec": 43, "speaker": "NEX" },
+        { "id": "conclusion", "start_sec": 43, "end_sec": 47, "speaker": "MACRO" },
+        { "id": "cta", "start_sec": 47, "end_sec": 50, "speaker": "NEX" }
+      ]
+    },
+    "market_wrap": {
+      "label": "Market Wrap",
+      "target_duration_sec": 55,
+      "characters": ["NEX", "ALPHA", "SHIELD"],
+      "studio_background": "newsroom_wrap",
+      "beats": [
+        { "id": "hook", "start_sec": 0, "end_sec": 3, "speaker": "NEX" },
+        { "id": "situation", "start_sec": 3, "end_sec": 12, "speaker": "NEX" },
+        { "id": "analysis", "start_sec": 12, "end_sec": 30, "speaker": "ALPHA" },
+        { "id": "evidence", "start_sec": 30, "end_sec": 43, "speaker": "SHIELD" },
+        { "id": "conclusion", "start_sec": 43, "end_sec": 50, "speaker": "SHIELD" },
+        { "id": "cta", "start_sec": 50, "end_sec": 55, "speaker": "NEX" }
+      ]
+    },
+    "bull_vs_bear": {
+      "label": "Bull vs Bear",
+      "target_duration_sec": 55,
+      "characters": ["NEX", "BULL", "BEAR"],
+      "studio_background": "debate_arena",
+      "beats": [
+        { "id": "hook", "start_sec": 0, "end_sec": 3, "speaker": "NEX" },
+        { "id": "situation", "start_sec": 3, "end_sec": 12, "speaker": "BULL" },
+        { "id": "analysis", "start_sec": 12, "end_sec": 30, "speaker": "BEAR" },
+        { "id": "evidence", "start_sec": 30, "end_sec": 43, "speaker": "BULL" },
+        { "id": "conclusion", "start_sec": 43, "end_sec": 50, "speaker": "NEX" },
+        { "id": "cta", "start_sec": 50, "end_sec": 55, "speaker": "NEX" }
+      ]
+    },
+    "stock_of_the_day": {
+      "label": "Stock of the Day",
+      "target_duration_sec": 50,
+      "characters": ["NEX", "ALPHA", "BYTE"],
+      "studio_background": "stock_analysis_studio",
+      "beats": [
+        { "id": "hook", "start_sec": 0, "end_sec": 3, "speaker": "BYTE" },
+        { "id": "situation", "start_sec": 3, "end_sec": 12, "speaker": "NEX" },
+        { "id": "analysis", "start_sec": 12, "end_sec": 30, "speaker": "ALPHA" },
+        { "id": "evidence", "start_sec": 30, "end_sec": 43, "speaker": "BYTE" },
+        { "id": "conclusion", "start_sec": 43, "end_sec": 47, "speaker": "ALPHA" },
+        { "id": "cta", "start_sec": 47, "end_sec": 50, "speaker": "NEX" }
+      ]
+    },
+    "risk_police": {
+      "label": "Risk Police",
+      "target_duration_sec": 45,
+      "characters": ["SHIELD", "BULL", "BYTE"],
+      "studio_background": "newsroom_wrap",
+      "beats": [
+        { "id": "hook", "start_sec": 0, "end_sec": 3, "speaker": "SHIELD" },
+        { "id": "situation", "start_sec": 3, "end_sec": 12, "speaker": "BULL" },
+        { "id": "analysis", "start_sec": 12, "end_sec": 28, "speaker": "SHIELD" },
+        { "id": "evidence", "start_sec": 28, "end_sec": 38, "speaker": "BYTE" },
+        { "id": "conclusion", "start_sec": 38, "end_sec": 42, "speaker": "SHIELD" },
+        { "id": "cta", "start_sec": 42, "end_sec": 45, "speaker": "SHIELD" }
+      ]
+    }
+  }
+}

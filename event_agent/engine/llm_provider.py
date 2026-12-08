@@ -819,6 +819,132 @@ class OpenRouterProvider(LLMProvider):
 
         return audit_evidence.get("deterministic_summary", "Audit completed via deterministic engine.")
 
+    def complete_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.2,
+        max_tokens: int = 1600,
+        timeout: int = 30,
+    ) -> Dict[str, Any]:
+        """
+        Execute a structured JSON chat completion across the configured provider failover chain
+        (Groq -> Gemini -> OpenRouter) with 429 retry/backoff and sanitized error telemetry.
+        """
+        if not self.providers_chain or not self.api_key:
+            return {
+                "status": "NOT_CONFIGURED",
+                "provider": self.provider_name,
+                "model": self.model,
+                "latency_ms": 0,
+                "http_status": None,
+                "error_message": f"{self.provider_name.upper()}_API_KEY environment variable is not configured",
+            }
+
+        messages: List[Dict[str, str]] = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": user_prompt})
+
+        last_error = "Unknown LLM error"
+        last_http_status: Optional[int] = None
+        last_provider = self.provider_name
+        last_model = self.model
+        overall_start = time.perf_counter()
+
+        for cand_idx, cand in enumerate(list(self.providers_chain)):
+            cand_key = cand["key"]
+            cand_type = cand["type"]
+            cand_name = cand["name"]
+            cand_endpoint = cand["endpoint"]
+            cand_model = cand["model"]
+            last_provider = cand_name
+            last_model = cand_model
+
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {cand_key}",
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) NEXUS/1.0",
+            }
+            if cand_type == "openrouter":
+                headers["HTTP-Referer"] = "https://github.com/samudralasrikanth/algo-trader"
+                headers["X-Title"] = "NEXUS Daily Trade Report"
+
+            req_payload: Dict[str, Any] = {
+                "model": cand_model,
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
+            if cand_type not in ("gemini", "openrouter"):
+                req_payload["response_format"] = {"type": "json_object"}
+
+            body = json.dumps(req_payload).encode("utf-8")
+            max_attempts = 2 if len(self.providers_chain) > 1 else 3
+
+            for attempt in range(max_attempts):
+                start_t = time.perf_counter()
+                try:
+                    req = urllib.request.Request(cand_endpoint, data=body, headers=headers)
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
+                        latency_ms = int((time.perf_counter() - start_t) * 1000)
+                        data = json.loads(resp.read().decode("utf-8"))
+                        content_str = data["choices"][0]["message"].get("content") or ""
+                        clean = re.sub(r"<think>.*?</think>", "", content_str, flags=re.DOTALL).strip()
+                        if clean.startswith("```"):
+                            clean = re.sub(r"^```[a-zA-Z]*\n?", "", clean)
+                            clean = re.sub(r"\n?```$", "", clean).strip()
+                        if "{" in clean and "}" in clean:
+                            clean = clean[clean.find("{"):clean.rfind("}") + 1]
+                        parsed = json.loads(clean)
+
+                        usage = data.get("usage", {})
+                        return {
+                            "status": "SUCCESS",
+                            "provider": cand_name,
+                            "model": data.get("model", cand_model),
+                            "request_id": data.get("id") or f"{cand_name}_{int(time.time() * 1000)}",
+                            "latency_ms": latency_ms,
+                            "tokens": {
+                                "input_tokens": usage.get("prompt_tokens", 0),
+                                "output_tokens": usage.get("completion_tokens", 0),
+                                "total_tokens": usage.get("total_tokens", 0),
+                            },
+                            "parsed": parsed,
+                        }
+                except urllib.error.HTTPError as exc:
+                    last_http_status = exc.code
+                    err_body = exc.read().decode("utf-8", errors="ignore")
+                    last_error = sanitize_secret_error(f"{cand_name} HTTP {exc.code}: {err_body[:200]}")
+                    logger.warning("LLM %s HTTP %d (attempt %d/%d): %s", cand_name, exc.code, attempt + 1, max_attempts, last_error)
+                    if exc.code == 429 and attempt < max_attempts - 1:
+                        retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                        try:
+                            wait_s = min(float(retry_after), 6.0) if retry_after else min(2.0 * (attempt + 1), 5.0)
+                        except (TypeError, ValueError):
+                            wait_s = 2.0 * (attempt + 1)
+                        time.sleep(wait_s)
+                        continue
+                    if cand_idx < len(self.providers_chain) - 1:
+                        logger.info("Failing over from %s to next LLM provider...", cand_name)
+                        break
+                except Exception as exc:
+                    last_http_status = getattr(exc, "code", None)
+                    last_error = sanitize_secret_error(f"{cand_name} exception: {exc}")
+                    logger.warning("LLM %s failed (attempt %d/%d): %s", cand_name, attempt + 1, max_attempts, last_error)
+                    break
+
+        total_latency_ms = int((time.perf_counter() - overall_start) * 1000)
+        is_credit = last_http_status == 402 or "credit" in last_error.lower() or "prepayment" in last_error.lower()
+        return {
+            "status": "CREDIT_EXHAUSTED" if is_credit else "FAILED",
+            "provider": last_provider,
+            "model": last_model,
+            "latency_ms": total_latency_ms,
+            "http_status": last_http_status,
+            "error_message": last_error,
+        }
+
     def interpret_event(
         self,
         headline: str,

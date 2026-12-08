@@ -273,6 +273,66 @@ class TestAIAnalyst:
             assert res.executive_summary == "Solid momentum execution."
             assert "[PAPER TRADING REPORT]" in res.narration_script
 
+    def test_ai_analysis_fails_over_from_rate_limited_provider(self, monkeypatch):
+        """When primary provider returns HTTP 429, DailyAIAnalyst must fail over to next configured provider."""
+        import io
+        import urllib.error
+
+        monkeypatch.setenv("GROQ_API_KEY", "gsk_test_groq_key")
+        monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-key")
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.setenv("LLM_PROVIDER", "openrouter")
+
+        rec = TradeReconciliationEngine.reconcile_date("2026-12-07", custom_trades_fixture=[])
+        analyst = DailyAIAnalyst()
+
+        ok_payload = json.dumps({
+            "choices": [{
+                "message": {
+                    "content": json.dumps({
+                        "executive_summary": "Zero trades; capital preserved.",
+                        "performance_analysis": "Flat.",
+                        "strategy_analysis": "Standby.",
+                        "agent_analysis": "No entries.",
+                        "risk_analysis": "All gates passed.",
+                        "prediction_accuracy": "Neutral.",
+                        "best_trade_analysis": "N/A.",
+                        "worst_trade_analysis": "N/A.",
+                        "lessons_learned": "Patience preserved capital.",
+                        "tomorrow_watchlist": "NIFTY, RELIANCE, HDFCBANK.",
+                        "narration_script": "[PAPER TRADING REPORT] Zero trades today.",
+                    })
+                }
+            }],
+            "id": "chatcmpl-groq-ok",
+            "model": "qwen/qwen3.8-27b",
+            "usage": {"prompt_tokens": 120, "completion_tokens": 140, "total_tokens": 260},
+        }).encode()
+
+        calls = []
+
+        def fake_urlopen(req, **kwargs):
+            calls.append(req.full_url)
+            if "openrouter.ai" in req.full_url:
+                raise urllib.error.HTTPError(
+                    req.full_url,
+                    429,
+                    "Too Many Requests",
+                    hdrs={"Retry-After": "0"},
+                    fp=io.BytesIO(b'{"error":{"code":429}}'),
+                )
+            cm = MagicMock()
+            cm.__enter__.return_value.read.return_value = ok_payload
+            return cm
+
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            res = analyst.analyze_daily_performance(rec)
+
+        assert res.ai_status == "SUCCESS"
+        assert res.ai_provider == "groq"
+        assert any("openrouter.ai" in u for u in calls)
+        assert any("api.groq.com" in u for u in calls)
+
 
 # =============================================================================
 # 3. Media Services (ElevenLabs, Creatomate, YouTube, Email) Suite

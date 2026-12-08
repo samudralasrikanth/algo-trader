@@ -77,13 +77,11 @@ const NexusTruthResolver = {
     else if (state === 'DELAYED') badgeClass = 'badge-delayed';
     else if (state === 'CLOSED') badgeClass = 'badge-closed';
     
-    let obs = '15:30 IST';
-    if (valid.timestamp && typeof valid.timestamp === 'string' && valid.timestamp.includes('T')) {
-      const timePart = valid.timestamp.split('T')[1];
-      obs = timePart ? timePart.slice(0, 5) + ' IST' : '18:00 IST';
-    } else if (valid.as_of) {
-      obs = valid.as_of;
-    }
+    const observedValue = valid.market_timestamp || valid.timestamp || valid.as_of || valid.ingestion_timestamp;
+    const observedMs = Date.parse(observedValue || '');
+    const obs = Number.isFinite(observedMs)
+      ? `${new Date(observedMs).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })} IST`
+      : (observedValue ? String(observedValue) : 'time not recorded');
     
     return {
       state,
@@ -115,9 +113,11 @@ const NexusTruthResolver = {
     }
     const state = valid.market_state || (valid.quality === 'CLOSED' ? 'CLOSED' : 'DELAYED');
     let badgeClass = state === 'CLOSED' ? 'badge-closed' : 'badge-delayed';
-    const obs = valid.timestamp && valid.timestamp.includes('T')
-      ? valid.timestamp.split('T')[1].slice(0, 5) + ' IST'
-      : '18:00 IST';
+    const observedValue = valid.market_timestamp || valid.timestamp || valid.as_of || valid.ingestion_timestamp;
+    const observedMs = Date.parse(observedValue || '');
+    const obs = Number.isFinite(observedMs)
+      ? `${new Date(observedMs).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })} IST`
+      : (observedValue ? String(observedValue) : 'time not recorded');
     
     let priceDisplay = '--';
     if (type === 'GOLD') {
@@ -483,9 +483,12 @@ function updateViewPanels(primaryTab, subTab) {
       currentAgentFilter = subTab.toUpperCase();
     }
     primaryTab = 'holdings';
-  } else if (primaryTab === 'intelligence' || primaryTab === 'overnight') {
+  } else if (primaryTab === 'intelligence') {
     primaryTab = 'analysis';
     subTab = subTab || 'pre';
+  } else if (primaryTab === 'overnight') {
+    primaryTab = 'analysis';
+    subTab = 'pre';
   } else if (primaryTab === 'news') {
     primaryTab = 'news';
     subTab = subTab || '';
@@ -501,6 +504,8 @@ function updateViewPanels(primaryTab, subTab) {
 
   currentPrimaryTab = primaryTab;
   currentSubTab = subTab || '';
+  const journalReturnLink = document.getElementById('journal-return-home');
+  if (journalReturnLink) journalReturnLink.hidden = primaryTab === 'overview';
 
   // Update Primary Nav Link Active State (Header, Sidebar & Mobile Nav synchronized)
   document.querySelectorAll('.primary-nav .nav-link-btn, .terminal-sidebar .sidebar-nav-btn, .mobile-bottom-nav .mobile-nav-btn').forEach(btn => {
@@ -509,19 +514,20 @@ function updateViewPanels(primaryTab, subTab) {
 
   // Update Document Title
   const titles = {
-    'overview': 'Executive Overview — NEXUS AI',
-    'holdings': 'Portfolio Holdings & Agent Performance — NEXUS AI',
-    'trades': 'All Bot Trades & Open Positions Ledger — NEXUS AI',
-    'analysis': 'Market Analysis & Prediction Correctness — NEXUS AI',
-    'news': 'Live Financial News & Macro Intelligence Wire — NEXUS AI',
-    'jobs': 'Data Pipeline Jobs & Scheduler — NEXUS AI',
-    'settings': 'Risk Limits & Real-Money Certification — NEXUS AI',
-    'markets': subTab === 'options' ? 'Nifty 50 Options Workspace — NEXUS AI' : 'Nifty 50 Constituents Terminal — NEXUS AI'
+    'overview': 'The Market Journal — NEXUS',
+    'holdings': 'Strategy desks — The Market Journal',
+    'trades': 'Paper trade ledger — The Market Journal',
+    'analysis': subTab === 'post' ? 'After the close — The Market Journal' : 'Before the opening bell — The Market Journal',
+    'news': 'Market stories — The Market Journal',
+    'jobs': 'Daily run notes — The Market Journal',
+    'settings': subTab === 'readiness' ? 'Readiness guide — The Market Journal' : 'Risk controls — The Market Journal',
+    'markets': subTab === 'options' ? 'Options notebook — The Market Journal' : 'NIFTY 50 notebook — The Market Journal'
   };
-  document.title = titles[primaryTab] || 'NEXUS AI — Enterprise Multi-Asset AI Investment Intelligence';
+  document.title = titles[primaryTab] || 'The Market Journal — NEXUS';
 
   // Update Contextual Secondary Navbar
   renderSecondaryNav(primaryTab, subTab);
+  renderJournalPageChrome(primaryTab, subTab);
 
   // Hide All View Panels
   document.querySelectorAll('.view-panel').forEach(panel => {
@@ -586,59 +592,115 @@ function renderSecondaryNav(primaryTab, activeSub) {
     const posCount = (DATA.agent_positions || []).length;
     const ordCount = (DATA.orders || []).length;
     html = `
-      <button class="subnav-btn active" onclick="scrollToSection('section-dedicated-open-positions')">Active Open Positions (${posCount})</button>
-      <button class="subnav-btn" onclick="scrollToSection('section-dedicated-placed-orders')">Order Execution Ledger (${ordCount})</button>
-      <button class="subnav-btn" onclick="scrollToSection('section-dedicated-decisions')">Bot Decision History</button>
-      <button class="subnav-btn" onclick="executeAngelPaperTrade()" style="color: var(--primary); font-weight: 700;">⚡ Test Angel One Paper Trade</button>
+      <button class="subnav-btn active" onclick="scrollToSection('section-dedicated-open-positions')">Open positions · ${posCount}</button>
+      <button class="subnav-btn" onclick="scrollToSection('section-dedicated-placed-orders')">Order history · ${ordCount}</button>
+      <button class="subnav-btn" onclick="scrollToSection('section-dedicated-decisions')">Decision notes</button>
     `;
   } else if (primaryTab === 'holdings') {
     html = `
-      <button class="subnav-btn ${currentAgentFilter === 'ALL' ? 'active' : ''}" onclick="selectArenaAgent('ALL')">All 5 Strategy Agents</button>
-      <button class="subnav-btn ${currentAgentFilter === 'ALPHA' ? 'active' : ''}" onclick="selectArenaAgent('ALPHA')">Agent Alpha (Event Hunter)</button>
-      <button class="subnav-btn ${currentAgentFilter === 'MOMENTUM' ? 'active' : ''}" onclick="selectArenaAgent('MOMENTUM')">Agent Momentum (Trend Chaser)</button>
-      <button class="subnav-btn ${currentAgentFilter === 'MACRO' ? 'active' : ''}" onclick="selectArenaAgent('MACRO')">Agent Macro (The Economist)</button>
-      <button class="subnav-btn ${currentAgentFilter === 'DEFENSIVE' ? 'active' : ''}" onclick="selectArenaAgent('DEFENSIVE')">Agent Defensive (Capital Protector)</button>
-      <button class="subnav-btn ${currentAgentFilter === 'CONTRARIAN' ? 'active' : ''}" onclick="selectArenaAgent('CONTRARIAN')">Agent Contrarian (Mean Reversion)</button>
+      <button class="subnav-btn ${currentAgentFilter === 'ALL' ? 'active' : ''}" onclick="selectArenaAgent('ALL')">All strategy desks</button>
+      <button class="subnav-btn ${currentAgentFilter === 'ALPHA' ? 'active' : ''}" onclick="selectArenaAgent('ALPHA')">Alpha</button>
+      <button class="subnav-btn ${currentAgentFilter === 'MOMENTUM' ? 'active' : ''}" onclick="selectArenaAgent('MOMENTUM')">Momentum</button>
+      <button class="subnav-btn ${currentAgentFilter === 'MACRO' ? 'active' : ''}" onclick="selectArenaAgent('MACRO')">Macro</button>
+      <button class="subnav-btn ${currentAgentFilter === 'DEFENSIVE' ? 'active' : ''}" onclick="selectArenaAgent('DEFENSIVE')">Defensive</button>
+      <button class="subnav-btn ${currentAgentFilter === 'CONTRARIAN' ? 'active' : ''}" onclick="selectArenaAgent('CONTRARIAN')">Contrarian</button>
     `;
   } else if (primaryTab === 'news') {
     html = `
-      <button class="subnav-btn active" id="sec-news-all" onclick="filterNewsCategory('ALL')">All News Channels</button>
-      <button class="subnav-btn" id="sec-news-comm" onclick="filterNewsCategory('COMMODITIES')">🛢️ Commodities &amp; Energy</button>
-      <button class="subnav-btn" id="sec-news-bank" onclick="filterNewsCategory('BANKING')">🏦 Banking &amp; Financials</button>
-      <button class="subnav-btn" id="sec-news-tech" onclick="filterNewsCategory('TECH')">💻 IT &amp; Tech</button>
-      <button class="subnav-btn" id="sec-news-corp" onclick="filterNewsCategory('CORPORATE')">🏢 Corporate &amp; Earnings</button>
-      <button class="subnav-btn" id="sec-news-macro" onclick="filterNewsCategory('MACRO')">🌐 Global Macro</button>
+      <button class="subnav-btn active" id="sec-news-all" onclick="filterNewsCategory('ALL')">All stories</button>
+      <button class="subnav-btn" id="sec-news-comm" onclick="filterNewsCategory('COMMODITIES')">Commodities</button>
+      <button class="subnav-btn" id="sec-news-bank" onclick="filterNewsCategory('BANKING')">Banks</button>
+      <button class="subnav-btn" id="sec-news-tech" onclick="filterNewsCategory('TECH')">Technology</button>
+      <button class="subnav-btn" id="sec-news-corp" onclick="filterNewsCategory('CORPORATE')">Company news</button>
+      <button class="subnav-btn" id="sec-news-macro" onclick="filterNewsCategory('MACRO')">World economy</button>
     `;
   } else if (primaryTab === 'analysis') {
     const sub = activeSub || currentSubTab || 'pre';
     html = `
-      <button class="subnav-btn ${sub === 'pre' ? 'active' : ''}" onclick="switchAnalysisSubtab('pre')">08:30 Pre-Market Intelligence</button>
-      <button class="subnav-btn ${sub === 'post' ? 'active' : ''}" onclick="switchAnalysisSubtab('post')">15:30 Post-Market &amp; Prediction Scorecard</button>
-      <button class="subnav-btn ${sub === 'news' ? 'active' : ''}" onclick="navigate('news')">📰 Live News Wire (Dedicated) ➔</button>
+      <button class="subnav-btn ${sub === 'pre' ? 'active' : ''}" onclick="switchAnalysisSubtab('pre')">Before the opening bell</button>
+      <button class="subnav-btn ${sub === 'post' ? 'active' : ''}" onclick="switchAnalysisSubtab('post')">After the close</button>
+      <button class="subnav-btn ${sub === 'news' ? 'active' : ''}" onclick="navigate('news')">Market stories</button>
     `;
   } else if (primaryTab === 'jobs') {
     html = `
-      <button class="subnav-btn ${currentJobsStatus === 'ALL' ? 'active' : ''}" onclick="filterJobsStatus('ALL')">All Job Runs</button>
-      <button class="subnav-btn ${currentJobsStatus === 'SUCCESS' ? 'active' : ''}" onclick="filterJobsStatus('SUCCESS')">Successful</button>
-      <button class="subnav-btn ${currentJobsStatus === 'PARTIAL' ? 'active' : ''}" onclick="filterJobsStatus('PARTIAL')">Partial / Warning</button>
+      <button class="subnav-btn ${currentJobsStatus === 'ALL' ? 'active' : ''}" onclick="filterJobsStatus('ALL')">All saved runs</button>
+      <button class="subnav-btn ${currentJobsStatus === 'SUCCESS' ? 'active' : ''}" onclick="filterJobsStatus('SUCCESS')">Completed</button>
+      <button class="subnav-btn ${currentJobsStatus === 'PARTIAL' ? 'active' : ''}" onclick="filterJobsStatus('PARTIAL')">Needs review</button>
       <button class="subnav-btn ${currentJobsStatus === 'FAILED' ? 'active' : ''}" onclick="filterJobsStatus('FAILED')">Failed</button>
-      <button class="subnav-btn" onclick="scrollToSection('adhoc-trigger-grid')" style="color: var(--primary); font-weight: 700;">⚡ Ad-Hoc Pipeline Trigger</button>
     `;
   } else if (primaryTab === 'settings') {
     const sub = activeSub || currentSubTab || 'risk';
     html = `
-      <button class="subnav-btn ${sub === 'risk' ? 'active' : ''}" onclick="switchSettingsSubtab('risk')">Central Risk Engine &amp; Exposure Limits</button>
-      <button class="subnav-btn ${sub === 'readiness' ? 'active' : ''}" onclick="switchSettingsSubtab('readiness')">Real-Money Readiness &amp; Certification</button>
+      <button class="subnav-btn ${sub === 'risk' ? 'active' : ''}" onclick="switchSettingsSubtab('risk')">Risk controls</button>
+      <button class="subnav-btn ${sub === 'readiness' ? 'active' : ''}" onclick="switchSettingsSubtab('readiness')">Readiness guide</button>
     `;
   } else if (primaryTab === 'markets') {
     const isOptions = (activeSub === 'options' || activeSub === 'derivatives');
     html = `
-      <button class="subnav-btn ${!isOptions ? 'active' : ''}" onclick="navigate('markets', 'nifty50')">Equities NIFTY 50</button>
-      <button class="subnav-btn ${isOptions ? 'active' : ''}" onclick="navigate('markets', 'options')">Derivatives Options Workspace</button>
+      <button class="subnav-btn ${!isOptions ? 'active' : ''}" onclick="navigate('markets', 'nifty50')">NIFTY 50 companies</button>
+      <button class="subnav-btn ${isOptions ? 'active' : ''}" onclick="navigate('markets', 'options')">Options</button>
     `;
   }
 
   container.innerHTML = html;
+}
+
+function renderJournalPageChrome(primaryTab, subTab = '') {
+  const chrome = document.getElementById('journal-page-chrome');
+  if (!chrome) return;
+  const isHome = primaryTab === 'overview';
+  chrome.hidden = isHome;
+  document.body?.classList.toggle('journal-subpage-active', !isHome);
+  if (isHome) return;
+
+  const page = primaryTab === 'markets'
+    ? (subTab === 'mutual-funds' || subTab === 'commodities'
+      ? { kicker: 'THE MARKET NOTEBOOK', title: 'More market pages are on the way', intro: 'This journal is building out its market coverage. The NIFTY 50 and modelled options pages are available now.', sticker: 'COMING SOON', note: 'The available market marks remain visible below.' }
+      : ['options', 'derivatives'].includes(subTab)
+        ? { kicker: 'THE MARKET NOTEBOOK', title: 'A closer look at options', intro: 'See modelled option prices and payoff shapes, with the pricing source clearly marked.', sticker: 'MODELLED PRICES', note: 'Options here are simulations built from the saved market snapshot.' }
+        : { kicker: 'THE MARKET NOTEBOOK', title: 'A closer look at NIFTY 50', intro: 'Browse the companies, compare their saved market marks, and see what the strategy desk noticed.', sticker: '50 COMPANIES', note: 'Quotes are saved snapshots; each one shows its recorded source and age.' })
+    : primaryTab === 'trades'
+      ? { kicker: 'THE PAPER LEDGER', title: 'Follow each paper trade', intro: 'See what was proposed, which checks it passed, and whether an order was recorded.', sticker: 'SIMULATED ONLY', note: 'These are paper records. No real broker order is placed from this journal.' }
+      : primaryTab === 'holdings'
+        ? { kicker: 'THE STRATEGY DESKS', title: 'Meet the portfolio', intro: 'Compare the strategy teams and the positions recorded in their paper books.', sticker: 'FIVE STRATEGIES', note: 'Each desk has its own saved decisions and simulated results.' }
+        : primaryTab === 'analysis'
+          ? (subTab === 'post'
+            ? { kicker: 'THE SESSION REVIEW', title: 'After the closing bell', intro: 'Compare the saved forecast with the market close and see where it matched or missed.', sticker: 'FORECAST · RESULT', note: 'The scorecard compares recorded predictions with observed closes.' }
+            : { kicker: 'THE OVERNIGHT NOTE', title: 'Before the opening bell', intro: 'Read the saved overnight picture, the scenarios it suggests, and the events worth watching.', sticker: 'A LOOK AHEAD', note: 'Forecasts are scenarios, not promises or trade instructions.' })
+          : primaryTab === 'news'
+            ? { kicker: 'THE NEWS DESK', title: 'Stories moving the market', intro: 'Read the saved headlines, where they came from, and which parts of the market they may touch.', sticker: 'SOURCE FIRST', note: 'Open each source and check its publication time before drawing a conclusion.' }
+            : primaryTab === 'jobs'
+              ? { kicker: 'BEHIND THE JOURNAL', title: 'How the daily work ran', intro: 'Review saved automation runs, see which steps finished, and follow up on anything that needs attention.', sticker: 'RUN HISTORY', note: 'A saved status describes that run; it does not prove a job is running now.' }
+              : primaryTab === 'settings'
+                ? (subTab === 'readiness'
+                  ? { kicker: 'THE SAFETY NOTE', title: 'Readiness, step by step', intro: 'Review the evidence and approvals required before any move beyond paper trading.', sticker: 'NO AUTO-ESCALATION', note: 'This page reports readiness checks. It does not enable live trading.' }
+                  : { kicker: 'THE SAFETY NOTE', title: 'How risk rules protect the desk', intro: 'Explore the limits and checks that can reduce or stop a simulated order.', sticker: 'RISK CONTROLS', note: 'Risk checks are part of the paper workflow and remain visible in the ledger.' })
+                : { kicker: 'THE MARKET JOURNAL', title: 'A closer look at the session', intro: 'Explore the saved market records, decisions, and system notes.', sticker: 'PAPER DESK', note: 'This journal uses saved snapshots and simulated trading records.' };
+
+  const byId = id => document.getElementById(id);
+  byId('journal-page-kicker').textContent = page.kicker;
+  byId('journal-page-title').textContent = page.title;
+  byId('journal-page-intro').textContent = page.intro;
+  byId('journal-page-sticker-label').textContent = page.sticker;
+  byId('journal-page-sticker-title').textContent = page.title;
+  byId('journal-page-sticker-detail').textContent = page.note;
+  chrome.dataset.page = primaryTab;
+
+  const generatedAt = DATA.generated_at || DATA.metadata?.generated_at || '';
+  const parsed = Date.parse(generatedAt);
+  const dateLabel = Number.isFinite(parsed)
+    ? new Date(parsed).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' })
+    : 'date not recorded';
+  const ageDays = Number.isFinite(parsed) ? Math.max(0, Math.floor((Date.now() - parsed) / 86400000)) : null;
+  const snapshot = byId('journal-page-snapshot');
+  if (snapshot) snapshot.textContent = ageDays !== null && ageDays > 7
+    ? `Saved snapshot · ${dateLabel} · ${ageDays} days old`
+    : `Saved snapshot · ${dateLabel}`;
+
+  const nav = document.getElementById('secondary-navbar');
+  const navHolder = byId('journal-page-nav-holder');
+  if (nav && navHolder && nav.parentElement !== navHolder) navHolder.appendChild(nav);
+  renderMarketRibbon();
 }
 
 function showComingSoon(title) {
@@ -669,8 +731,7 @@ function renderHeaderClock() {
   const m = istMins % 60;
   const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} IST`;
   
-  const isMarketOpen = (h > 9 || (h === 9 && m >= 15)) && (h < 15 || (h === 15 && m <= 30));
-  clock.textContent = `${timeStr} • ${isMarketOpen ? 'LIVE MARKET' : 'POST-MARKET CUTOFF'}`;
+  clock.textContent = timeStr;
 }
 
 function renderGlobalFreshnessHeader() {
@@ -696,149 +757,71 @@ function renderMarketRibbon() {
   const container = document.getElementById('terminal-market-ribbon');
   if (!container) return;
 
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const benchmarks = DATA.indian_closing_benchmarks || {};
   const commodities = DATA.commodities || {};
-  const globalMkt = DATA.international_markets || {};
+  const international = DATA.international_markets || {};
+  const definitions = [
+    { label: 'NIFTY 50', key: 'NIFTY 50', id: 'nifty', click: "navigate('markets', 'nifty50')" },
+    { label: 'BANK NIFTY', key: benchmarks['BANK NIFTY'] ? 'BANK NIFTY' : 'NIFTY BANK', id: 'bank', click: "openMarketPreviewModal('BANK NIFTY')" },
+    { label: 'INDIA VIX', key: 'INDIA VIX', id: 'vix', click: "navigate('markets', 'options')" },
+    { label: 'USD / INR', key: 'USD/INR', group: international, id: 'usdinr', click: "openMarketPreviewModal('USD / INR')" },
+    { label: 'GOLD', key: 'GOLD', group: commodities, id: 'gold', commodity: true, click: "openMarketPreviewModal('GOLD')" },
+    { label: 'BRENT', key: 'BRENT', group: commodities.energy_and_metals || commodities, id: 'brent', commodity: true, click: "navigate('overnight')" }
+  ];
+  const renderItems = prefix => definitions.map(def => {
+    const raw = def.id === 'bank'
+      ? benchmarks['BANK NIFTY'] || benchmarks['NIFTY BANK']
+      : def.id === 'gold'
+        ? commodities.GOLD || commodities.gold
+        : def.id === 'brent'
+          ? commodities.energy_and_metals?.BRENT_CRUDE || commodities.energy_and_metals?.brent_crude || commodities.BRENT_CRUDE || commodities.brent_crude
+          : (def.group || benchmarks)[def.key];
+    const quote = raw ? (def.commodity
+      ? NexusTruthResolver.resolveCommodity(raw, def.key)
+      : NexusTruthResolver.resolveMarketQuote(raw, def.label)) : null;
+    const price = quote?.priceDisplay || '--';
+    const change = quote?.chgDisplay || '';
+    const available = Boolean(quote && price !== '--');
+    const observed = quote?.observedAt && quote.observedAt !== 'N/A' ? quote.observedAt : '';
+    return `<button type="button" class="stitch-ticker-item ribbon-item journal-market-quote ${available ? '' : 'quote-unavailable'}" ${available ? `onclick="${def.click}"` : 'disabled'} aria-label="${safe(available ? `${def.label}, ${price}, ${change || 'change not recorded'}, ${quote.state || 'saved data'}${observed ? `, observed ${observed}` : ''}` : `${def.label}, no saved quote`)}" title="${safe(available ? `${def.label} · ${quote.state || 'Saved data'}${observed ? ` · ${observed}` : ''}` : `${def.label} · no saved quote`)}">
+      <span class="stitch-ticker-symbol ribbon-symbol">${safe(def.label)}</span>
+      <span class="stitch-ticker-price ribbon-price" id="${prefix}-${def.id}-val">${safe(price)}</span>
+      <span class="stitch-ticker-chg ribbon-change ${quote?.isPositive ? 'positive' : 'negative'}" id="${prefix}-${def.id}-chg">${safe(change || '—')}</span>
+      <span class="ribbon-meta">${safe(available ? (quote.state || 'SAVED') : 'NO QUOTE')}${observed ? ` · ${safe(observed)}` : ''}</span>
+    </button>`;
+  });
+  container.innerHTML = `<div class="stitch-ticker-strip">${renderItems('strip').join('')}</div>`;
 
-  const items = [];
-
-  // 1. NIFTY 50
-  if (benchmarks['NIFTY 50']) {
-    const q = NexusTruthResolver.resolveMarketQuote(benchmarks['NIFTY 50'], 'NIFTY 50');
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="navigate('markets', 'nifty50')" title="${q.text}">
-        <span class="stitch-ticker-symbol ribbon-symbol">NIFTY 50</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-nifty-val">${q.priceDisplay}</span>
-        <span class="stitch-ticker-chg ribbon-change ${q.isPositive ? 'positive' : 'negative'}" id="strip-nifty-chg">${q.chgDisplay}</span>
-        <span class="ribbon-meta" style="display:none;">${q.observedAt}</span>
-      </div>
-    `);
-  } else {
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="navigate('markets', 'nifty50')" title="NIFTY 50 • Observed 15:30 IST">
-        <span class="stitch-ticker-symbol ribbon-symbol">NIFTY 50</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-nifty-val">25,481.30</span>
-        <span class="stitch-ticker-chg ribbon-change positive" id="strip-nifty-chg">▲ +0.64%</span>
-        <span class="ribbon-meta" style="display:none;">15:30 IST</span>
-      </div>
-    `);
+  const generatedAt = DATA.generated_at || DATA.metadata?.generated_at || '';
+  const parsed = Date.parse(generatedAt);
+  const dateLabel = Number.isFinite(parsed)
+    ? new Date(parsed).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
+    : 'date not recorded';
+  const ageDays = Number.isFinite(parsed) ? Math.max(0, Math.floor((Date.now() - parsed) / 86400000)) : null;
+  const freshness = ageDays !== null && ageDays > 7 ? 'is-stale' : '';
+  const snapshotLabel = ageDays === null
+    ? 'Saved snapshot · date not recorded'
+    : ageDays > 7
+      ? `Saved snapshot · ${dateLabel} · ${ageDays} days old`
+      : `Saved snapshot · ${dateLabel}`;
+  for (const [id, prefix] of [['journal-market-tape-home', 'journal-home'], ['journal-market-tape-page', 'journal-page']]) {
+    const tape = document.getElementById(id);
+    if (tape) tape.innerHTML = `<div class="journal-market-items">${renderItems(prefix).join('')}</div>`;
   }
-
-  // 2. BANK NIFTY
-  const bankData = benchmarks['BANK NIFTY'] || benchmarks['NIFTY BANK'];
-  if (bankData) {
-    const q = NexusTruthResolver.resolveMarketQuote(bankData, 'BANK NIFTY');
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('BANK NIFTY')" title="${q.text}">
-        <span class="stitch-ticker-symbol ribbon-symbol">BANK NIFTY</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-bank-val">${q.priceDisplay}</span>
-        <span class="stitch-ticker-chg ribbon-change ${q.isPositive ? 'positive' : 'negative'}" id="strip-bank-chg">${q.chgDisplay}</span>
-        <span class="ribbon-meta" style="display:none;">${q.observedAt}</span>
-      </div>
-    `);
-  } else {
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('BANK NIFTY')" title="BANK NIFTY • Observed 15:30 IST">
-        <span class="stitch-ticker-symbol ribbon-symbol">BANK NIFTY</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-bank-val">52,340.80</span>
-        <span class="stitch-ticker-chg ribbon-change positive" id="strip-bank-chg">▲ +0.48%</span>
-        <span class="ribbon-meta" style="display:none;">15:30 IST</span>
-      </div>
-    `);
+  for (const id of ['journal-market-date-home', 'journal-market-date-page']) {
+    const date = document.getElementById(id);
+    if (date) {
+      date.textContent = snapshotLabel;
+      date.classList.toggle('is-stale', Boolean(freshness));
+    }
   }
-
-  // 3. INDIA VIX
-  if (benchmarks['INDIA VIX']) {
-    const q = NexusTruthResolver.resolveMarketQuote(benchmarks['INDIA VIX'], 'INDIA VIX');
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="navigate('markets', 'options')" title="${q.text}">
-        <span class="stitch-ticker-symbol ribbon-symbol">INDIA VIX</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-vix-val">${q.priceDisplay}</span>
-        <span class="stitch-ticker-chg ribbon-change ${q.isPositive ? 'positive' : 'negative'}" id="strip-vix-chg">${q.chgDisplay}</span>
-        <span class="ribbon-meta" style="display:none;">${q.observedAt}</span>
-      </div>
-    `);
-  } else {
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="navigate('markets', 'options')" title="INDIA VIX • Observed 15:30 IST">
-        <span class="stitch-ticker-symbol ribbon-symbol">INDIA VIX</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-vix-val">13.82</span>
-        <span class="stitch-ticker-chg ribbon-change negative" id="strip-vix-chg">▼ -2.10%</span>
-        <span class="ribbon-meta" style="display:none;">15:30 IST</span>
-      </div>
-    `);
-  }
-
-  // 4. USD / INR
-  const usdData = globalMkt['USD/INR'];
-  if (usdData) {
-    const q = NexusTruthResolver.resolveMarketQuote(usdData, 'USD/INR');
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('USD / INR')" title="${q.text}">
-        <span class="stitch-ticker-symbol ribbon-symbol">USD/INR</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-usdinr-val">${q.priceDisplay}</span>
-        <span class="stitch-ticker-chg ribbon-change ${q.isPositive ? 'positive' : 'negative'}" id="strip-usdinr-chg">${q.chgDisplay}</span>
-        <span class="ribbon-meta" style="display:none;">${q.observedAt}</span>
-      </div>
-    `);
-  } else {
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('USD / INR')" title="USD/INR • Observed 15:30 IST">
-        <span class="stitch-ticker-symbol ribbon-symbol">USD/INR</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-usdinr-val">95.09</span>
-        <span class="stitch-ticker-chg ribbon-change positive" id="strip-usdinr-chg">▲ +0.65%</span>
-        <span class="ribbon-meta" style="display:none;">15:30 IST</span>
-      </div>
-    `);
-  }
-
-  // 5. GOLD
-  const goldData = commodities.GOLD || commodities.gold;
-  if (goldData) {
-    const q = NexusTruthResolver.resolveCommodity(goldData, 'GOLD');
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('GOLD')" title="${q.text || 'GOLD • COMEX Continuous (USD/oz)'}">
-        <span class="stitch-ticker-symbol ribbon-symbol">GOLD</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-gold-val">${q.priceDisplay}</span>
-        <span class="stitch-ticker-chg ribbon-change ${q.isPositive ? 'positive' : 'negative'}" id="strip-gold-chg">${q.chgDisplay}</span>
-        <span class="ribbon-meta" style="display:none;">${q.observedAt}</span>
-      </div>
-    `);
-  } else {
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="openMarketPreviewModal('GOLD')" title="GOLD • COMEX Continuous (USD/oz)">
-        <span class="stitch-ticker-symbol ribbon-symbol">GOLD</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-gold-val">$4,460.10</span>
-        <span class="stitch-ticker-chg ribbon-change positive" id="strip-gold-chg">▲ +0.72%</span>
-        <span class="ribbon-meta" style="display:none;">15:30 IST</span>
-      </div>
-    `);
-  }
-
-  // 6. BRENT CRUDE
-  const brentData = commodities.energy_and_metals?.BRENT_CRUDE || commodities.energy_and_metals?.brent_crude;
-  if (brentData) {
-    const q = NexusTruthResolver.resolveCommodity(brentData, 'BRENT');
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="navigate('overnight')" title="${q.text}">
-        <span class="stitch-ticker-symbol ribbon-symbol">BRENT</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-brent-val">${q.priceDisplay}</span>
-        <span class="stitch-ticker-chg ribbon-change ${q.isPositive ? 'positive' : 'negative'}" id="strip-brent-chg">${q.chgDisplay}</span>
-        <span class="ribbon-meta" style="display:none;">${q.observedAt}</span>
-      </div>
-    `);
-  } else {
-    items.push(`
-      <div class="stitch-ticker-item ribbon-item" onclick="navigate('overnight')" title="BRENT CRUDE • Observed 15:30 IST">
-        <span class="stitch-ticker-symbol ribbon-symbol">BRENT</span>
-        <span class="stitch-ticker-price ribbon-price" id="strip-brent-val">$71.49</span>
-        <span class="stitch-ticker-chg ribbon-change negative" id="strip-brent-chg">▼ -0.82%</span>
-        <span class="ribbon-meta" style="display:none;">15:30 IST</span>
-      </div>
-    `);
-  }
-
-  container.innerHTML = `<div class="stitch-ticker-strip">${items.join('')}</div>`;
+  document.querySelectorAll('.journal-market-glance').forEach(section => section.classList.toggle('is-stale', Boolean(freshness)));
+  const headerNote = document.getElementById('header-snapshot-text');
+  const journalNote = document.getElementById('journal-snapshot-label');
+  if (headerNote) headerNote.textContent = snapshotLabel;
+  if (journalNote) journalNote.textContent = snapshotLabel;
+  document.getElementById('header-snapshot-pill')?.classList.toggle('is-stale', Boolean(freshness));
 }
 
 function renderTacticalStrip() {
@@ -1534,30 +1517,134 @@ function renderDayTraderFlow() {
 }
 
 function renderHomeShortsCard() {
-  const container = document.getElementById('home-eod-short-content');
+  const container = document.getElementById('journal-short-content') || document.getElementById('home-eod-short-content');
   if (!container) return;
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const safeMediaUrl = value => {
     const url = String(value || '').trim();
+    if (window.location.protocol === 'file:' && /^\/reports\//i.test(url)) return url.slice(1);
     return /^(https?:\/\/|\/reports\/)/i.test(url) ? url : '';
   };
   const report = DATA.daily_video_report || null;
   const history = Array.isArray(DATA.daily_video_report_history) ? DATA.daily_video_report_history : [];
+  let reportPayload = report?.report_payload_json || {};
+  if (typeof reportPayload === 'string') {
+    try { reportPayload = JSON.parse(reportPayload); } catch (_) { reportPayload = {}; }
+  }
+  const reportEvidenceUnavailable = Boolean(report && (
+    String(report.trading_status || reportPayload.trading_status || '').toUpperCase() === 'DATA_UNAVAILABLE'
+    || String(report.data_sufficiency || reportPayload.data_sufficiency || '').toUpperCase() === 'INSUFFICIENT_EVIDENCE'
+  ));
+  const sessionDateEl = document.getElementById('journal-short-session-date');
+  const tradeCountEl = document.getElementById('journal-short-trade-count');
+  const runLabel = document.getElementById('journal-short-run-label');
+  const runFreshness = document.getElementById('journal-short-run-freshness');
+  const runSteps = document.getElementById('journal-short-run-steps');
+  const opsNote = document.getElementById('journal-short-ops-note');
+  const opsTitle = document.getElementById('journal-short-ops-title');
+  const opsDetail = document.getElementById('journal-short-ops-detail');
+  const formatDate = value => {
+    const parsed = Date.parse(value || '');
+    return Number.isFinite(parsed)
+      ? new Date(parsed).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
+      : 'date not recorded';
+  };
+  const displayStatus = value => String(value || 'NOT RECORDED').replace(/[_-]+/g, ' ').toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
+  const isSuccess = value => /^(SUCCESS|SUCCEEDED|COMPLETE|COMPLETED|PUBLISHED|DELIVERED|SENT)$/i.test(String(value || ''));
+  const isPartial = value => /PARTIAL/i.test(String(value || ''));
+  const isFailed = value => /(FAIL|ERROR|BLOCK|DEGRADED)/i.test(String(value || ''));
+  const jobs = Array.isArray(DATA.job_runs_ledger) ? DATA.job_runs_ledger : [];
+  const savedReportDate = report?.report_date || '';
+  const sessionRuns = savedReportDate ? jobs.filter(job => String(job.started_at || '').slice(0, 10) === savedReportDate) : [];
+  const schedulerRun = sessionRuns.find(job => job.job_name === 'SCHEDULER_RUN' && !job.parent_run_id);
+  const childJobs = schedulerRun ? jobs.filter(job => job.parent_run_id === schedulerRun.run_id) : [];
+  const successfulJobs = childJobs.filter(job => isSuccess(job.status)).length;
+  const partialJobs = childJobs.filter(job => isPartial(job.status));
+  const failedJobs = childJobs.filter(job => isFailed(job.status));
+  const snapshotTime = DATA.metadata?.generated_at || DATA.generated_at || '';
+  const snapshotDate = Date.parse(snapshotTime);
+  const ageDays = Number.isFinite(snapshotDate) ? Math.max(0, Math.floor((Date.now() - snapshotDate) / 86400000)) : null;
+  const sessionDateLabel = formatDate(savedReportDate);
+  if (runLabel) runLabel.textContent = savedReportDate ? `Paper session · ${sessionDateLabel}` : 'No linked saved session';
+  if (runFreshness) {
+    runFreshness.className = `journal-short-freshness${ageDays !== null && ageDays > 7 ? ' is-stale' : ''}`;
+    runFreshness.textContent = ageDays === null
+      ? 'Snapshot age unavailable · live status unknown'
+      : ageDays > 7
+        ? `${formatDate(snapshotTime)} snapshot · ${ageDays} days old · not live`
+        : `${formatDate(snapshotTime)} snapshot · recently refreshed`;
+  }
+
+  if (runSteps) {
+    const recordsCount = Number(schedulerRun?.records_processed);
+    const scanDetail = schedulerRun
+      ? `${Number.isFinite(recordsCount) ? recordsCount.toLocaleString('en-IN') : 'Records'} processed · ${successfulJobs} of ${childJobs.length} jobs completed`
+      : 'No matching scheduler details in this snapshot';
+    const scanStatus = schedulerRun ? (isFailed(schedulerRun.status) ? 'BLOCKED' : isPartial(schedulerRun.status) ? 'PARTIAL' : displayStatus(schedulerRun.status)) : 'NOT LINKED';
+    const tradesCount = Number(report?.total_trades);
+    const tradeDetail = report
+      ? (reportEvidenceUnavailable
+        ? 'Execution evidence unavailable · trade count not confirmed'
+        : `${Number.isFinite(tradesCount) ? tradesCount.toLocaleString('en-IN') : 'Trade count not recorded'} paper trades recorded`)
+      : 'No saved paper-trading recap';
+    const videoReady = isSuccess(report?.video_status);
+    const youtubeReady = isSuccess(report?.youtube_status);
+    const videoStatus = videoReady && youtubeReady ? 'READY' : (isFailed(report?.video_status) || isFailed(report?.youtube_status) ? 'NEEDS REVIEW' : 'PARTIAL');
+    const videoDetail = report
+      ? `Video ${videoReady ? 'rendered' : displayStatus(report.video_status)} · YouTube ${youtubeReady ? 'published' : displayStatus(report.youtube_status)}`
+      : 'No video report in this snapshot';
+    const step = (number, title, detail, status) => {
+      const statusClass = status === 'READY' || status === 'SUCCESS' ? 'pass' : (status === 'PARTIAL' || status === 'NEEDS REVIEW' ? 'warn' : 'neutral');
+      return `<li class="journal-short-run-step ${statusClass}"><span class="journal-short-step-number" aria-hidden="true">${number}</span><div><strong>${safe(title)}</strong><small>${safe(detail)}</small></div><b>${safe(status)}</b></li>`;
+    };
+    runSteps.innerHTML = [
+      step('01', 'Market scan', scanDetail, scanStatus),
+      step('02', 'Paper ledger', tradeDetail, report ? (reportEvidenceUnavailable ? 'NEEDS REVIEW' : 'RECORDED') : 'WAITING'),
+      step('03', 'Short & sharing', videoDetail, videoStatus)
+    ].join('');
+  }
+
+  if (opsNote && opsTitle && opsDetail) {
+    const attention = [];
+    if (partialJobs.length) attention.push(`${partialJobs.map(job => String(job.job_name || 'A scheduled task').replace(/_/g, ' ').toLowerCase()).join(', ')} was partial`);
+    if (failedJobs.length) attention.push(`${failedJobs.map(job => String(job.job_name || 'A scheduled task').replace(/_/g, ' ').toLowerCase()).join(', ')} failed`);
+    if (report?.email_status && isFailed(report.email_status)) attention.push('the recap email was not delivered');
+    for (const [label, status] of [['video render', report?.video_status], ['YouTube upload', report?.youtube_status], ['voiceover', report?.voice_status]]) {
+      if (status && isFailed(status)) attention.push(`${label} ${displayStatus(status).toLowerCase()}`);
+    }
+    const staleNote = ageDays !== null && ageDays > 7
+      ? ` The page data is ${ageDays} days old, so current job health is unavailable.`
+      : ' Current job health is not polled by this saved page snapshot.';
+    opsNote.classList.toggle('has-attention', attention.length > 0);
+    opsTitle.textContent = attention.length ? 'A saved task needs a look' : 'Saved job notes';
+    opsDetail.textContent = attention.length
+      ? `${attention.join('; ')}.${staleNote}`
+      : `No failed task is recorded for this recap.${staleNote}`;
+  }
+
   if (!report) {
+    if (sessionDateEl) sessionDateEl.textContent = 'No saved recap yet';
+    if (tradeCountEl) tradeCountEl.textContent = 'Not recorded';
     container.innerHTML = '<div class="home-short-empty">The end-of-day recap will appear here after the video pipeline publishes one.</div>';
     return;
   }
   const videoUrl = safeMediaUrl(report.video_url);
   const youtubeUrl = safeMediaUrl(report.youtube_url);
-  const thumbnailUrl = safeMediaUrl(report.thumbnail_url);
+  const reportDate = String(report.report_date || 'date not recorded');
+  const parsedReportDate = Date.parse(reportDate);
+  const friendlyDate = Number.isFinite(parsedReportDate)
+    ? new Date(parsedReportDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' })
+    : reportDate;
+  if (sessionDateEl) sessionDateEl.textContent = friendlyDate;
+  if (tradeCountEl) tradeCountEl.textContent = reportEvidenceUnavailable ? 'Not confirmed' : `${report.total_trades ?? 0} recorded`;
   const recapDuration = Number(report.video_duration_seconds || 0);
-  const recapDurationLabel = Number.isFinite(recapDuration) && recapDuration > 0 ? ` · ${Math.round(recapDuration)} sec` : '';
+  const recapDurationLabel = Number.isFinite(recapDuration) && recapDuration > 0 ? `${Math.round(recapDuration)} sec` : 'Duration not recorded';
   const privacy = String(report.youtube_privacy_status || report.report_payload_json?.youtube_privacy_status || '').toLowerCase();
   const canEmbedYoutube = !videoUrl && youtubeUrl && ['public', 'unlisted'].includes(privacy);
   const videoId = report.youtube_video_id || (youtubeUrl.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/)([\w-]{11})/) || [])[1];
   const embedUrl = canEmbedYoutube && videoId ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}` : '';
   const media = videoUrl
-    ? `<div class="home-short-video-shell"><video controls playsinline preload="metadata"${thumbnailUrl ? ` poster="${safe(thumbnailUrl)}"` : ''}><source src="${safe(videoUrl)}" type="video/mp4">Your browser does not support video playback.</video></div>`
+    ? `<div class="home-short-video-shell home-short-video-featured"><video controls playsinline preload="metadata" onloadedmetadata="const label=this.parentElement.parentElement.querySelector('.home-short-duration');if(label&&Number.isFinite(this.duration)&&this.duration>0)label.textContent=Math.round(this.duration)+' sec'" onplay="this.parentElement.classList.add('is-playing')" onended="this.parentElement.classList.remove('is-playing')"><source src="${safe(videoUrl)}" type="video/mp4">Your browser does not support video playback.</video><div class="home-short-video-cover" aria-hidden="true"><span class="home-short-cover-kicker">NEXUS · SESSION FILM</span><strong>A paper<br>trading day.</strong><span class="home-short-cover-date">${safe(friendlyDate)}</span><svg viewBox="0 0 180 55" focusable="false"><path d="M4 43 C20 38 24 47 39 30 S57 40 72 24 S92 34 107 18 S130 31 144 12 S164 18 176 7" /></svg></div><button class="home-short-play-overlay" type="button" aria-label="Play the saved session recap" onclick="const clip=this.parentElement.querySelector('video'); if(clip) clip.play().catch(()=>{});"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span><span>Play the recap</span></button></div>`
     : (embedUrl
       ? `<div class="home-short-video-shell"><iframe src="${safe(embedUrl)}" title="NEXUS paper trading recap" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`
       : `<div class="home-short-empty">${youtubeUrl && privacy === 'private' ? 'This YouTube upload is private. The video file is not available in this deployment.' : 'No playable Short file is attached to this report yet.'}</div>`);
@@ -1566,7 +1653,130 @@ function renderHomeShortsCard() {
     youtubeUrl ? `<a href="${safe(youtubeUrl)}" target="_blank" rel="noopener noreferrer">Open YouTube ↗</a>` : ''
   ].filter(Boolean).join('');
   const past = history.filter(item => item && item.report_date && item.report_date !== report.report_date).slice(0, 4);
-  container.innerHTML = `${media}<div class="home-short-meta"><strong>Session covered · ${safe(report.report_date || 'date not recorded')}</strong><span>${safe(report.total_trades ?? 0)} reconciled trades · ${safe(report.status || 'report status unavailable')}${safe(recapDurationLabel)}</span><span>This recap describes the saved paper ledger for that date.</span></div>${links ? `<div class="home-short-links">${links}</div>` : ''}${past.length ? `<details class="home-short-history"><summary>Previous recaps</summary>${past.map(item => { const url = safeMediaUrl(item.video_url) || safeMediaUrl(item.youtube_url); return url ? `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${safe(item.report_date)} · ${safe(item.total_trades ?? 0)} trades ↗</a>` : `<span>${safe(item.report_date)} · video unavailable</span>`; }).join('')}</details>` : ''}`;
+  const recapMetrics = reportEvidenceUnavailable
+    ? 'Execution evidence unavailable · trade count and result not confirmed'
+    : `${safe(report.total_trades ?? 0)} reconciled trades · ${safe(report.status || 'report status unavailable')}`;
+  container.innerHTML = `${media}<div class="home-short-meta"><strong>Session covered · ${safe(reportDate)}</strong><span>${recapMetrics} · <span class="home-short-duration">${safe(recapDurationLabel)}</span></span><span>This is an archived recap of the saved paper ledger.</span></div>${links ? `<div class="home-short-links">${links}</div>` : ''}${past.length ? `<details class="home-short-history"><summary>Previous recaps</summary>${past.map(item => { const url = safeMediaUrl(item.video_url) || safeMediaUrl(item.youtube_url); return url ? `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${safe(item.report_date)} · ${safe(item.total_trades ?? 0)} trades ↗</a>` : `<span>${safe(item.report_date)} · video unavailable</span>`; }).join('')}</details>` : ''}`;
+}
+
+function renderJournalHome() {
+  const grid = document.getElementById('journal-news-grid');
+  if (grid) {
+    const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const sourceItems = [
+      ...(Array.isArray(DATA.news_intelligence) ? DATA.news_intelligence : []),
+      ...(Array.isArray(DATA.all_news) ? DATA.all_news : [])
+    ];
+    const seen = new Set();
+    const allStories = sourceItems.filter(item => {
+      const title = String(item.headline || item.title || '').trim();
+      const key = title.toLowerCase();
+      if (!title || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).sort((a, b) => {
+      const aTime = Date.parse(a.published_at || a.pub_date || '') || 0;
+      const bTime = Date.parse(b.published_at || b.pub_date || '') || 0;
+      return bTime - aTime;
+    });
+    const stories = allStories.slice(0, 3);
+
+    const storyDate = value => {
+      const parsed = Date.parse(value || '');
+      return Number.isFinite(parsed)
+        ? new Date(parsed).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
+        : 'Date not recorded';
+    };
+    const stamp = document.getElementById('journal-news-stamp');
+    if (stamp) stamp.textContent = stories.length
+      ? `LATEST SAVED STORY · ${storyDate(stories[0].published_at || stories[0].pub_date).toUpperCase()}`
+      : 'NO SAVED STORIES IN THIS SNAPSHOT';
+    const count = document.getElementById('news-wire-count-badge');
+    if (count) count.textContent = `${allStories.length} STORIES IN SNAPSHOT`;
+
+    if (!stories.length) {
+      grid.innerHTML = '<article class="journal-news-empty"><span>✳</span><h3>No stories in this snapshot yet</h3><p>When the news feed has saved headlines, they will appear here for you to explore.</p></article>';
+    } else {
+      grid.innerHTML = stories.map((item, index) => {
+        const title = item.headline || item.title || 'Market story';
+        const summary = item.ai_summary || item.summary || '';
+        const source = item.source || 'Saved market source';
+        const date = storyDate(item.published_at || item.pub_date);
+        const symbol = Array.isArray(item.affected_assets) ? item.affected_assets[0] : item.symbol;
+        const url = /^https:\/\//i.test(String(item.url || '')) ? item.url : '';
+        const sourceLink = url
+          ? `<a class="journal-story-link" href="${safe(url)}" target="_blank" rel="noopener noreferrer">Read source <span aria-hidden="true">↗</span></a>`
+          : `<a class="journal-story-link" href="#/news" onclick="navigate('news')">Explore this story <span aria-hidden="true">→</span></a>`;
+        const scrollRate = index === 1 ? '-0.012' : (index === 2 ? '0.015' : '0.006');
+        return `<article class="journal-story-card ${index === 0 ? 'journal-story-featured' : ''}" data-reveal data-parallax="${scrollRate}" style="--story-delay:${index * 90}ms">
+          <div class="journal-story-topline"><span class="journal-story-number">${String(index + 1).padStart(2, '0')}</span><span class="journal-story-source">${safe(source)}</span><span class="journal-story-date">${safe(date)}</span></div>
+          <h3>${safe(title)}</h3>
+          ${summary ? `<p>${safe(summary)}</p>` : ''}
+          <div class="journal-story-bottom">${symbol ? `<span class="journal-story-ticker">${safe(symbol)}</span>` : '<span class="journal-story-ticker">MARKET NOTE</span>'}${sourceLink}</div>
+          <span class="journal-story-decoration" aria-hidden="true">${index === 0 ? '✳' : '↗'}</span>
+        </article>`;
+      }).join('');
+    }
+  }
+
+  const deskState = document.getElementById('journal-desk-status');
+  const deskDetail = document.getElementById('journal-desk-detail');
+  const deskDate = document.getElementById('journal-desk-date');
+  const oldState = document.getElementById('day-trader-state');
+  if (deskState && oldState) {
+    const title = document.getElementById('day-trader-state-title');
+    const detail = document.getElementById('day-trader-state-detail');
+    const date = document.getElementById('day-trader-flow-date');
+    deskState.textContent = title?.textContent || 'No run in the saved snapshot';
+    if (deskDetail) deskDetail.textContent = detail?.textContent || 'No actual cloud execution record is available in this snapshot.';
+    if (deskDate) deskDate.textContent = date?.textContent || 'Run date not recorded';
+    const section = document.querySelector('.journal-desk-note');
+    if (section) section.dataset.state = ['pass', 'block', 'warn'].find(state => oldState.classList.contains(state)) || 'warn';
+  }
+
+  initJournalScrollMotion();
+}
+
+function initJournalScrollMotion() {
+  const root = document.getElementById('journal-home');
+  if (!root) return;
+
+  if ('IntersectionObserver' in window) {
+    if (!root._journalRevealObserver) {
+      root._journalRevealObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          root._journalRevealObserver.unobserve(entry.target);
+        }
+      }), { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+    }
+    root.querySelectorAll('.journal-reveal:not(.is-visible), [data-reveal]:not(.is-visible)')
+      .forEach(item => root._journalRevealObserver.observe(item));
+  } else {
+    root.querySelectorAll('.journal-reveal, [data-reveal]').forEach(item => item.classList.add('is-visible'));
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let ticking = false;
+  const update = () => {
+    const viewportMid = window.innerHeight * 0.5;
+    root.querySelectorAll('[data-parallax]').forEach(item => {
+      const rect = item.getBoundingClientRect();
+      const speed = Number(item.dataset.parallax) || 0;
+      const shift = Math.max(-34, Math.min(34, (rect.top + rect.height / 2 - viewportMid) * speed));
+      item.style.setProperty('--scroll-shift', `${shift.toFixed(1)}px`);
+    });
+    ticking = false;
+  };
+  update();
+  if (root.dataset.motionReady || !root.querySelector('[data-parallax]')) return;
+  root.dataset.motionReady = 'true';
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(update);
+  }, { passive: true });
+  update();
 }
 
 function openDailyShorts() {
@@ -1682,6 +1892,7 @@ function renderOverviewPage() {
   renderTacticalStrip();
   renderDayTraderFlow();
   renderHomeShortsCard();
+  renderJournalHome();
   renderMetricMatrix();
   renderStrategyHeroCard();
   renderEvidencePanel();
@@ -4097,6 +4308,7 @@ function switchAnalysisSubtab(tab) {
   else if (tab === 'news') renderNewsAnalysis();
 
   renderSecondaryNav('analysis', tab);
+  renderJournalPageChrome('analysis', tab);
 
   if (window.location.hash.startsWith('#/analysis') && window.location.hash !== `#/analysis/${tab}`) {
     window.location.hash = `#/analysis/${tab}`;
@@ -4576,8 +4788,8 @@ function renderPostMarketAnalysis() {
 
           <div style="aspect-ratio: 16/9; background: #1E293B; border-radius: var(--radius-sm); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; border: 1px dashed #334155;">
             <span class="material-symbols-outlined" style="font-size: 48px; color: #38BDF8; margin-bottom: 8px;">movie</span>
-            <div style="font-size: 13px; font-weight: 600;">Autonomous Creatomate Video Generated</div>
-            <div style="font-size: 11px; color: #94A3B8; margin-top: 4px;">7-Scene Storyboard with dynamic charts, agent cards & verified benchmarks.</div>
+            <div style="font-size: 13px; font-weight: 600;">Your session recap is ready</div>
+            <div style="font-size: 11px; color: #94A3B8; margin-top: 4px;">A journal-inspired Short with reconciled paper-trading details.</div>
             <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="btn-action primary" style="margin-top: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
               <span class="material-symbols-outlined" style="font-size: 16px;">smart_display</span>
               <span>Watch on YouTube</span>
@@ -4587,7 +4799,7 @@ function renderPostMarketAnalysis() {
 
         <div>
           <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between;">
-            <span>🎙️ ElevenLabs George Voice Narration Transcript</span>
+            <span>🎙️ Female narration transcript</span>
             <span style="color: var(--primary);">75-90s Delivery</span>
           </div>
           <div style="background: var(--bg-surface-secondary); padding: 14px; border-radius: var(--radius-md); font-size: 12px; line-height: 1.6; color: var(--text-secondary); max-height: 200px; overflow-y: auto; border: 1px solid var(--border-subtle); font-style: italic;">
@@ -4598,7 +4810,7 @@ function renderPostMarketAnalysis() {
             <div class="sched-card" style="flex: 1; padding: 10px;">
               <span class="lbl">VOICE SYNTHESIS</span>
               <span class="val" style="font-size: 13px;">ElevenLabs Multilingual V2</span>
-              <span class="sub">Voice: George (Financial Anchor)</span>
+              <span class="sub">Voice: Rachel · warm, expressive narrator</span>
             </div>
             <div class="sched-card" style="flex: 1; padding: 10px;">
               <span class="lbl">DISTRIBUTION</span>
@@ -5247,6 +5459,7 @@ function switchSettingsSubtab(tab) {
   }
 
   renderSecondaryNav('settings', tab);
+  renderJournalPageChrome('settings', tab);
 
   if (window.location.hash.startsWith('#/settings') && window.location.hash !== `#/settings/${tab}`) {
     window.location.hash = `#/settings/${tab}`;
@@ -7377,7 +7590,7 @@ function renderDailyVideoReport() {
       <div style="padding: 24px; text-align: center; color: var(--text-muted); background: var(--bg-surface-secondary); border-radius: 6px;">
         <div style="font-size: 24px; margin-bottom: 8px;">🎬</div>
         <div style="font-weight: 700; font-size: 14px; color: var(--text-primary);">Automated 18:30 IST Post-Market Report Awaiting Trigger</div>
-        <div style="font-size: 12px; margin-top: 4px;">Pipeline executes automatically after NSE close: Upstox Reconciliation → OpenRouter AI → ElevenLabs George Voice → Creatomate 9-Scene MP4 → YouTube Private → Email.</div>
+        <div style="font-size: 12px; margin-top: 4px;">After the NSE close: reconcile the paper ledger → write the recap → add female narration → render the Short → publish or save it → send the report email.</div>
         <div style="margin-top: 12px;">
           <button class="subnav-btn" onclick="triggerDailyReportRun()" style="display: inline-flex; margin: 0 auto;">⚡ Run Daily Report Now</button>
         </div>
@@ -8047,9 +8260,7 @@ function updateTopBarWithLiveQuotes(quotes) {
     const goldQ = quotes['GOLD'];
     updateItem('strip-gold-val', 'strip-gold-chg', goldQ, (p) => `$${Number(p).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
     const goldItem = document.getElementById('strip-gold-val')?.closest('.stitch-ticker-item');
-    if (goldItem) {
-      goldItem.title = `GOLD COMEX Continuous: $${Number(goldQ.price).toFixed(2)} / oz • LIVE FEED`;
-    }
+    if (goldItem) goldItem.title = `GOLD COMEX Continuous: $${Number(goldQ.price).toFixed(2)} / oz · refreshed quote`;
     const legacyGoldP = document.getElementById('strip-gold-price');
     const legacyGoldC = document.getElementById('strip-gold-change');
     if (legacyGoldP) legacyGoldP.textContent = `$${Number(goldQ.price).toFixed(2)}`;
@@ -8061,15 +8272,12 @@ function updateTopBarWithLiveQuotes(quotes) {
     updateItem('strip-brent-val', 'strip-brent-chg', quotes['BRENT'], (p) => `$${Number(p).toFixed(2)}`);
   }
 
-  // Live status badge dot
-  const cutoffPill = document.querySelector('.header-cutoff-pill');
-  if (cutoffPill && !cutoffPill.querySelector('.ticker-live-dot')) {
-    const dot = document.createElement('span');
-    dot.className = 'ticker-live-dot';
-    dot.style.marginLeft = '4px';
-    dot.title = 'Live Streaming Market Feed';
-    cutoffPill.appendChild(dot);
-  }
+  const refreshedAt = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+  const headerNote = document.getElementById('header-snapshot-text');
+  const journalNote = document.getElementById('journal-snapshot-label');
+  if (headerNote) headerNote.textContent = `Quotes refreshed · ${refreshedAt} IST`;
+  if (journalNote) journalNote.textContent = `Market quotes refreshed · ${refreshedAt} IST`;
+  document.getElementById('header-snapshot-pill')?.classList.remove('is-stale');
 }
 
 function updateLivePositionRates(quotes) {

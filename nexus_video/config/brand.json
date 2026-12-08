@@ -1,0 +1,35 @@
+{
+  "brand": "NEXUS AI",
+  "aspect_ratio": "9:16",
+  "resolution": {
+    "width": 1080,
+    "height": 1920
+  },
+  "fps": 30,
+  "palette": {
+    "midnight": "#071629",
+    "slate_studio": "#1B263B",
+    "blue": "#147DCE",
+    "cyan": "#11D5E8",
+    "gold": "#F4B942",
+    "green": "#19B978",
+    "bear_crimson": "#E04F5F",
+    "text_primary": "#F8FAFC",
+    "text_muted": "#94A3B8"
+  },
+  "safe_zones": {
+    "top_margin_px": 220,
+    "bottom_ui_deadzone_px": 420,
+    "right_action_rail_px": 140,
+    "subtitle_band": {
+      "y_top": 1220,
+      "y_bottom": 1480
+    }
+  },
+  "video_rules": {
+    "subtitles": ["en", "te"],
+    "logo_position": "top-left",
+    "charts_source": "validated_nexus_data_only",
+    "costume_consistency_lock": true
+  }
+}
