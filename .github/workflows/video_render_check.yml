@@ -1,0 +1,51 @@
+name: 🎞️ NEXUS Narrated Video Render Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      report_date:
+        description: "Paper-session date to narrate (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-08"
+
+permissions:
+  contents: read
+
+jobs:
+  render-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install render dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | sed -n '1p'
+          ffprobe -version | sed -n '1p'
+
+      - name: Generate female narration and render MP4
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          NEXUS_DAILY_REPORT_VOICE_ID: ${{ vars.NEXUS_DAILY_REPORT_VOICE_ID || '21m00Tcm4TlvDq8ikWAM' }}
+        run: |
+          python -m event_agent.jobs.video_render_check \
+            --date "${{ inputs.report_date }}" \
+            --output-dir video-render-check-output
+
+      - name: Upload private verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-video-render-check-${{ inputs.report_date }}
+          path: video-render-check-output/
+          retention-days: 7
