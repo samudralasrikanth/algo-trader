@@ -581,16 +581,7 @@ function renderSecondaryNav(primaryTab, activeSub) {
   let html = '';
 
   if (primaryTab === 'overview') {
-    html = `
-      <button class="subnav-btn active" onclick="navigate('overview')">Executive Summary</button>
-      <button class="subnav-btn" onclick="navigate('holdings')">Portfolio Holdings &amp; Agents</button>
-      <button class="subnav-btn" onclick="navigate('trades')">Trades &amp; Positions Ledger</button>
-      <button class="subnav-btn" onclick="navigate('analysis', 'pre')">Pre-Market Outlook</button>
-      <button class="subnav-btn" onclick="navigate('analysis', 'post')">Post-Market Scorecard</button>
-      <button class="subnav-btn" onclick="navigate('news')">Live News Wire</button>
-      <button class="subnav-btn" onclick="navigate('jobs')">Jobs Ledger</button>
-      <button class="subnav-btn" onclick="navigate('settings', 'risk')">Risk Invariants</button>
-    `;
+    html = '';
   } else if (primaryTab === 'trades') {
     const posCount = (DATA.agent_positions || []).length;
     const ordCount = (DATA.orders || []).length;
@@ -1354,112 +1345,233 @@ function renderDayTraderFlow() {
   const stateDetailEl = document.getElementById('day-trader-state-detail');
   const explanationEl = document.getElementById('day-trader-explanation');
   const latestEl = document.getElementById('day-trader-latest');
+  const dateEl = document.getElementById('day-trader-flow-date');
   if (!stagesEl) return;
-
-  const arena = DATA.arena || {};
-  const clock = arena.market_clock || {};
-  const decisions = Array.isArray(arena.decisions) ? arena.decisions : [];
-  const fills = Array.isArray(arena.executed_trades) ? arena.executed_trades : [];
-  const recordedFlow = Array.isArray(arena.day_trader_flow) ? arena.day_trader_flow : [];
-  const decision = decisions.find(d => d.action && d.action !== 'NO_TRADE') || decisions[0] || {};
-  const symbol = decision.symbol || 'No candidate yet';
-  const isClosed = clock.can_accept_orders === false || clock.is_trading_allowed === false;
-  const riskBlocked = decision.risk_approved === 0 || (decision.rejections || []).length > 0;
-  const hasFill = fills.length > 0;
 
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
-
-  const recordedStages = recordedFlow[0]?.stages || [];
-  const recordedByName = Object.fromEntries(recordedStages.map(stage => [stage.name, stage]));
-  const stageText = (name, fallbackStatus, fallbackReason, fallbackDetail) => {
-    const recorded = recordedByName[name];
-    const rawStatus = recorded?.status || fallbackStatus;
-    const normalized = rawStatus === 'PASS' ? 'pass' : (rawStatus === 'BLOCK' ? 'block' : 'warn');
-    return {
-      status: normalized,
-      label: rawStatus === 'PASS' ? 'PASSED' : (rawStatus === 'BLOCK' ? 'STOPPED' : 'WAITING'),
-      reason: recorded?.reason || fallbackReason,
-      detail: recorded?.details ? Object.entries(recorded.details).slice(0, 2).map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`).join(' · ') : fallbackDetail
+  const jobLogs = Array.isArray(DATA.job_logs) ? DATA.job_logs : (DATA.operations?.automation?.all_job_logs || []);
+  const olderLog = jobLogs.find(row => row.job_type === 'INTRADAY_ARENA_CYCLE');
+  let cycle = DATA.intraday_cycle || null;
+  if (!cycle && olderLog) {
+    const summary = String(olderLog.log_summary || '');
+    const fillMatch = summary.match(/(\d+)\s+fills?/i);
+    const decisionMatch = summary.match(/(\d+)\s+decisions?/i);
+    const statusMatch = summary.match(/execution_status=([A-Z_]+)/i);
+    const startedMs = Date.parse(olderLog.started_at || '');
+    const completedMs = Date.parse(olderLog.completed_at || '');
+    const cycleTime = Number.isFinite(startedMs) && Number.isFinite(completedMs) && completedMs < startedMs
+      ? olderLog.started_at
+      : (olderLog.completed_at || olderLog.started_at);
+    cycle = {
+      last_run_at: cycleTime,
+      market_date: olderLog.target_date,
+      job_status: olderLog.status,
+      status: olderLog.status,
+      execution_status: statusMatch?.[1] || 'DETAILS_NOT_RECORDED',
+      decision_count: decisionMatch ? Number(decisionMatch[1]) : null,
+      executed_trades: [],
+      records_stored: Number(olderLog.records_stored || fillMatch?.[1] || 0),
+      log_summary: summary,
+      details_available: false
     };
+  }
+
+  const cycleSafe = cycle && typeof cycle === 'object' ? cycle : null;
+  const clock = cycleSafe?.market_clock || {};
+  const decision = cycleSafe?.primary_decision || null;
+  const flow = cycleSafe?.day_trader_flow || null;
+  const flowStages = Array.isArray(flow?.stages) ? flow.stages : [];
+  const flowByName = Object.fromEntries(flowStages.map(stage => [stage.name, stage]));
+  const fills = Array.isArray(cycleSafe?.executed_trades) ? cycleSafe.executed_trades : [];
+  const fillCount = Number(cycleSafe?.executed_trades_count || fills.length || cycleSafe?.records_stored || 0);
+  const execStatus = String(cycleSafe?.execution_status || '').toUpperCase();
+  const isClosed = clock.can_accept_orders === false;
+  const isNoForecast = execStatus === 'NO_LOCKED_FORECAST';
+  const isFilled = execStatus === 'FILLED' || fillCount > 0;
+  const action = String(decision?.action || '').toUpperCase();
+  const isNoTrade = action === 'NO_TRADE' || action === 'HOLD';
+  const firstBlock = flowStages.find(stage => stage.status === 'BLOCK');
+  const aiUnavailable = /AI[ _]DECISION[ _]UNAVAILABLE|AI_UNAVAILABLE|CREDIT_EXHAUSTED/i.test(String(decision?.reason || ''));
+  const statusText = value => ({ PASS: 'DONE', BLOCK: 'STOPPED', SKIPPED: 'NOT REACHED', WARN: 'WAITING' }[String(value || '').toUpperCase()] || 'WAITING');
+  const mapStatus = value => String(value || '').toUpperCase() === 'PASS' ? 'pass' : (String(value || '').toUpperCase() === 'BLOCK' ? 'block' : 'warn');
+  const getStage = name => flowByName[name] || null;
+  const details = stage => stage?.details || {};
+  const describeStage = (name, fallback) => {
+    const stage = getStage(name);
+    return stage ? { state: mapStatus(stage.status), label: statusText(stage.status), text: stage.reason || fallback } : fallback;
   };
+  const formatPrice = value => Number.isFinite(Number(value)) && Number(value) > 0 ? `₹${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '';
 
-  const stageDefinitions = [
-    {
-      number: '01', icon: '1', title: 'Setup',
-      ...stageText('SETUP', decisions.length ? 'PASS' : 'BLOCK', decisions.length ? 'A locked market forecast was loaded.' : 'No locked forecast is available.', `${decisions.length} candidate decision${decisions.length === 1 ? '' : 's'} recorded`)
-    },
-    {
-      number: '02', icon: '2', title: 'Entry',
-      ...stageText('ENTRY', decision.action === 'NO_TRADE' ? 'BLOCK' : 'WARN', decision.action === 'NO_TRADE' ? 'The agent did not request an entry.' : 'A candidate entry was selected; the live-quote check is shown in the execution log.', decision.action ? `${decision.action} ${symbol}` : 'Waiting for an agent decision')
-    },
-    {
-      number: '03', icon: '3', title: 'Exit plan',
-      ...stageText('EXIT_PLAN', decision.action === 'NO_TRADE' ? 'WARN' : 'PASS', decision.action === 'NO_TRADE' ? 'No position means no exits are needed.' : 'Stop-loss and target are attached before execution.', decision.stop_loss || decision.target ? 'Stop and target recorded' : 'Exit values not present in this snapshot')
-    },
-    {
-      number: '04', icon: '4', title: 'Replay',
-      ...stageText('TIME_MACHINE', 'WARN', 'Replay is deliberately shown as waiting until verified 5-minute candle history is attached.', 'No synthetic backtest result is used')
-    },
-    {
-      number: '05', icon: '5', title: 'Budget',
-      ...stageText('BUDGET', decision.risk_approved === 1 ? 'PASS' : 'WARN', decision.risk_approved === 1 ? 'The risk engine returned a tradable size.' : 'Sizing cannot become an order while the risk gate is stopped.', 'Quantity is confirmed by the cloud cycle')
-    },
-    {
-      number: '06', icon: '6', title: 'Risk',
-      ...stageText('RISK', riskBlocked ? 'BLOCK' : 'PASS', riskBlocked ? ((decision.rejections || [])[0] || 'Central risk gate stopped the candidate.') : 'Central risk gate approved the candidate.', decision.risk_approved === 1 ? 'Approved' : 'Not approved')
-    },
-    {
-      number: '07', icon: '7', title: 'Broker',
-      ...stageText('BROKER', hasFill ? 'PASS' : 'BLOCK', hasFill ? 'Paper broker recorded a fill.' : (isClosed ? 'Market is closed; no order can be accepted.' : 'No paper fill is recorded for this cycle.'), hasFill ? `${fills.length} paper fill${fills.length === 1 ? '' : 's'}` : 'No order created')
+  const activity = [];
+  if (!cycleSafe) {
+    activity.push({ icon: '…', title: 'Waiting for a recorded cloud run', status: 'warn', label: 'NO RUN DATA', text: 'This snapshot does not contain a saved intraday execution record. It cannot confirm whether an order was placed.' });
+  } else if (!cycleSafe.details_available) {
+    const runWhen = cycleSafe.last_run_at ? new Date(cycleSafe.last_run_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST' : 'time not recorded';
+    activity.push({ icon: '◷', title: 'Cloud cycle recorded', status: 'pass', label: 'RUN SAVED', text: `${runWhen}. Detailed candidate and risk steps were not included in this older log.` });
+    activity.push({ icon: '▣', title: 'Paper orders', status: fillCount > 0 ? 'pass' : 'warn', label: fillCount > 0 ? 'RECORDED' : 'NO FILL RECORDED', text: fillCount > 0 ? `${fillCount} paper fill${fillCount === 1 ? '' : 's'} appear in the job ledger.` : 'The job ledger reports no saved paper fills for this run.' });
+  } else {
+    const forecastCount = Number(cycleSafe.forecast_count || 0);
+    const decisionCount = Number(cycleSafe.decision_count || 0);
+    activity.push({
+      icon: '◷', title: 'Market session',
+      status: isClosed ? 'warn' : (clock.can_accept_orders === true ? 'pass' : 'warn'),
+      label: isClosed ? 'CLOSED' : (clock.current_phase || 'CHECKED'),
+      text: clock.status_reason || (clock.can_accept_orders ? 'The NSE order window was open for this recorded run.' : 'Market-clock details were not recorded.')
+    });
+    activity.push({
+      icon: '▤', title: 'Forecasts loaded', status: forecastCount > 0 ? 'pass' : 'block',
+      label: forecastCount > 0 ? `${forecastCount} LOADED` : 'NONE FOUND',
+      text: forecastCount > 0 ? `The run started with ${forecastCount} locked forecast${forecastCount === 1 ? '' : 's'}.` : (cycleSafe.reason || 'No locked forecast was available for this session.')
+    });
+    activity.push({
+      icon: '✳', title: 'Agents reviewed candidates', status: decisionCount > 0 ? 'pass' : 'warn',
+      label: decisionCount > 0 ? `${decisionCount} DECISIONS` : 'NOT RECORDED',
+      text: decisionCount > 0 ? 'These are decisions from the automated execution cycle, not a dashboard preview.' : 'The cycle did not save any candidate decisions.'
+    });
+    if (decision) {
+      const reason = String(decision.reason || decision.rejections?.[0] || '').trim();
+      activity.push({
+        icon: isNoTrade ? '—' : '↗', title: isNoTrade ? `Agent ${decision.agent_id || 'NEXUS'} · no entry requested` : `Agent ${decision.agent_id || 'NEXUS'} · ${decision.action} ${decision.symbol || 'candidate'}`,
+        status: isNoTrade ? (aiUnavailable ? 'block' : 'warn') : 'pass',
+        label: isNoTrade ? (aiUnavailable ? 'AI UNAVAILABLE' : 'NO TRADE') : 'CANDIDATE',
+        text: reason || (isNoTrade ? 'The agent selected no entry.' : 'An entry proposal was created.')
+      });
+    } else {
+      activity.push({ icon: '↗', title: 'Candidate decision', status: 'warn', label: 'NOT RECORDED', text: 'This run did not include a primary decision detail.' });
     }
-  ];
 
-  stagesEl.innerHTML = stageDefinitions.map(stage => `
-    <article class="day-trader-stage ${stage.status}">
-      <div class="day-trader-stage-number">${stage.number}</div>
-      <div class="day-trader-stage-icon">${stage.icon}</div>
-      <h3>${safe(stage.title)}</h3>
-      <span class="day-trader-stage-status">${safe(stage.label)}</span>
-      <p>${safe(stage.detail || stage.reason)}</p>
-    </article>
-  `).join('');
+    const entry = getStage('ENTRY');
+    const entryDetails = details(entry);
+    const entryPrice = formatPrice(entryDetails.price || decision?.entry_price);
+    activity.push({
+      icon: '⌖', title: 'Live entry quote',
+      status: entry ? mapStatus(entry.status) : 'warn',
+      label: entry ? statusText(entry.status) : 'NOT REACHED',
+      text: entry ? `${entry.reason || ''}${entryPrice ? ` · ${entryPrice}` : ''}${entryDetails.quote_age_seconds != null ? ` · quote age ${entryDetails.quote_age_seconds}s` : ''}` : 'No entry proposal reached the live-quote check.'
+    });
+
+    const exitPlan = getStage('EXIT_PLAN');
+    const stop = formatPrice(decision?.stop_loss || details(exitPlan).stop);
+    const target = formatPrice(decision?.target || details(exitPlan).target);
+    activity.push({
+      icon: '⌁', title: 'Stop and target',
+      status: exitPlan ? mapStatus(exitPlan.status) : 'warn',
+      label: exitPlan ? statusText(exitPlan.status) : 'NOT REACHED',
+      text: exitPlan ? `${exitPlan.reason || ''}${stop ? ` · stop ${stop}` : ''}${target ? ` · target ${target}` : ''}` : 'An exit plan is created only for an entry proposal.'
+    });
+
+    const budget = getStage('BUDGET');
+    const budgetQty = details(budget).adjusted_quantity || decision?.quantity;
+    activity.push({
+      icon: '▦', title: 'Position size and risk',
+      status: budget || getStage('RISK') ? mapStatus((getStage('RISK')?.status || budget?.status)) : 'warn',
+      label: getStage('RISK') ? statusText(getStage('RISK').status) : (budget ? statusText(budget.status) : 'NOT REACHED'),
+      text: getStage('RISK')?.reason || budget?.reason || (budgetQty ? `Approved quantity: ${budgetQty}.` : 'Risk checks run only after a candidate is proposed.')
+    });
+
+    const failed = Array.isArray(cycleSafe.execution_failures) ? cycleSafe.execution_failures : [];
+    activity.push({
+      icon: '▣', title: 'Paper broker',
+      status: isFilled ? 'pass' : (failed.length ? 'block' : 'warn'),
+      label: isFilled ? `${fillCount} FILL${fillCount === 1 ? '' : 'S'}` : (failed.length ? 'ORDER FAILED' : 'NO ORDER'),
+      text: isFilled ? fills.slice(0, 3).map(fill => `${fill.symbol || ''} ${fill.shares ? `· ${fill.shares} units` : ''} ${fill.price ? `· ${formatPrice(fill.price)}` : ''}`).join(' / ') : (failed[0]?.reason || 'The cycle contains no recorded paper fill.')
+    });
+  }
+
+  stagesEl.innerHTML = activity.map(item => `<article class="home-activity-item ${safe(item.status)}"><span class="home-activity-icon" aria-hidden="true">${safe(item.icon)}</span><div class="home-activity-copy"><h3>${safe(item.title)}</h3><p>${safe(item.text)}</p></div><span class="home-activity-status">${safe(item.label)}</span></article>`).join('');
+
+  const runTimeValue = cycleSafe?.last_run_at || cycleSafe?.triggered_at;
+  const runDate = cycleSafe?.market_date || (runTimeValue ? String(runTimeValue).slice(0, 10) : null);
+  const todayParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const todayIST = `${todayParts.find(part => part.type === 'year')?.value}-${todayParts.find(part => part.type === 'month')?.value}-${todayParts.find(part => part.type === 'day')?.value}`;
+  const isTodaySession = runDate === todayIST;
 
   let state = 'warn';
-  let stateTitle = 'NO ORDER YET';
-  let stateDetail = 'The flow is waiting for a valid paper execution.';
-  if (hasFill) {
-    state = 'pass'; stateTitle = 'PAPER ORDER FILLED'; stateDetail = `${fills.length} simulated fill${fills.length === 1 ? '' : 's'} recorded`;
-  } else if (isClosed) {
-    state = 'warn'; stateTitle = 'MARKET CLOSED'; stateDetail = clock.status_reason || 'Outside the NSE order window';
-  } else if (riskBlocked) {
-    state = 'block'; stateTitle = 'TRADE STOPPED'; stateDetail = 'The central risk gate did not approve the candidate';
+  let stateTitle = 'NO CYCLE DATA';
+  let stateDetail = 'The latest cloud run is not in this snapshot.';
+  if (cycleSafe) {
+    if (isFilled) { state = 'pass'; stateTitle = 'PAPER TRADE RECORDED'; stateDetail = `${fillCount} simulated fill${fillCount === 1 ? '' : 's'} in the ${isTodaySession ? 'today' : runDate || 'recorded'} session`; }
+    else if (isClosed) { stateTitle = 'MARKET CLOSED'; stateDetail = clock.status_reason || 'This run happened outside the NSE order window.'; }
+    else if (isNoForecast) { stateTitle = 'WAITING FOR FORECAST'; stateDetail = cycleSafe.reason || 'No locked forecast was available.'; }
+    else if (aiUnavailable) { state = 'block'; stateTitle = 'AI DECISION UNAVAILABLE'; stateDetail = 'The decision service was unavailable; no entry was created.'; }
+    else if (firstBlock) { state = 'block'; stateTitle = 'TRADE STOPPED'; stateDetail = firstBlock.reason || 'A required check stopped the candidate.'; }
+    else if (isNoTrade) { stateTitle = 'NO ENTRY SELECTED'; stateDetail = 'The recorded decision was NO_TRADE.'; }
+    else if (!cycleSafe.details_available) { stateTitle = 'RUN SAVED · DETAILS LIMITED'; stateDetail = 'This older cycle log does not contain its candidate steps.'; }
+    else { stateTitle = 'NO PAPER ORDER'; stateDetail = cycleSafe.log_summary || 'No fill is recorded for this run.'; }
   }
   if (stateEl) stateEl.className = `day-trader-state ${state}`;
   if (stateTitleEl) stateTitleEl.textContent = stateTitle;
   if (stateDetailEl) stateDetailEl.textContent = stateDetail;
 
-  const reason = hasFill
-    ? 'The broker recorded a paper fill after the flow completed.'
-    : isClosed
-      ? 'Nothing is broken: the broker is intentionally closed outside the NSE order window.'
-      : riskBlocked
-        ? `The candidate reached the risk step, then stopped: ${decision.rejections?.[0] || 'risk approval was not returned.'}`
-        : 'The system is still evaluating candidates; no fill has been recorded yet.';
-  if (explanationEl) explanationEl.innerHTML = `<strong>What is happening:</strong> ${safe(reason)}`;
+  let runTimeLabel = '';
+  if (runTimeValue && !Number.isNaN(Date.parse(runTimeValue))) {
+    runTimeLabel = new Date(runTimeValue).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+  }
+  if (dateEl) dateEl.textContent = runDate ? `Session · ${runDate}${runTimeLabel ? ` · last run ${runTimeLabel} IST` : ''}` : 'Date not recorded';
+  const freshnessNote = cycleSafe && runDate && !isTodaySession
+    ? `No run dated ${todayIST} is saved. Showing the latest saved session, ${runDate}. `
+    : '';
+  const explanation = !cycleSafe
+    ? 'No actual intraday cycle was found in the saved dashboard data. This page will not infer orders from the analysis preview.'
+    : freshnessNote + (cycleSafe.log_summary || (cycleSafe.details_available ? 'The activity below comes from the latest saved cloud execution cycle.' : 'The latest saved job log contains limited execution detail.'));
+  if (explanationEl) explanationEl.innerHTML = `<strong>What happened:</strong> ${safe(explanation)}`;
 
   if (latestEl) {
-    const latestReason = String(decision.reason || decision.rejections?.[0] || 'No decision reason recorded.').slice(0, 220);
-    latestEl.innerHTML = `
-      <div>
-        <div class="day-trader-latest-label">LATEST CANDIDATE</div>
-        <div class="day-trader-latest-title">${safe(decision.action || 'NO_TRADE')} · ${safe(symbol)}</div>
-        <div class="day-trader-latest-reason">${safe(latestReason)}</div>
-      </div>
-      <a class="day-trader-latest-link" href="#/trades" onclick="navigate('trades')">See execution ledger →</a>
-    `;
+    const symbol = decision?.symbol || 'No candidate recorded';
+    const title = decision ? `${decision.action || 'DECISION'} · ${symbol}` : (cycleSafe ? 'No candidate detail in this run' : 'No run to summarize');
+    const reason = decision?.reason || decision?.rejections?.[0] || cycleSafe?.reason || 'The saved cycle does not include a candidate explanation.';
+    const summary = decision ? [
+      decision.agent_id ? `Agent ${decision.agent_id}` : '',
+      decision.quantity ? `${decision.quantity} units` : '',
+      decision.entry_price ? `Entry ${formatPrice(decision.entry_price)}` : '',
+      decision.stop_loss ? `Stop ${formatPrice(decision.stop_loss)}` : '',
+      decision.target ? `Target ${formatPrice(decision.target)}` : ''
+    ].filter(Boolean).join(' · ') : '';
+    latestEl.innerHTML = `<div><div class="day-trader-latest-label">${decision ? 'DECISION FROM THIS RUN' : 'CYCLE SUMMARY'}</div><div class="day-trader-latest-title">${safe(title)}</div>${summary ? `<div class="day-trader-latest-reason">${safe(summary)}</div>` : ''}<div class="day-trader-latest-reason">${safe(String(reason).slice(0, 250))}</div></div><a class="day-trader-latest-link" href="#/trades" onclick="navigate('trades')">Open trade ledger →</a>`;
   }
+}
+
+function renderHomeShortsCard() {
+  const container = document.getElementById('home-eod-short-content');
+  if (!container) return;
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const safeMediaUrl = value => {
+    const url = String(value || '').trim();
+    return /^(https?:\/\/|\/reports\/)/i.test(url) ? url : '';
+  };
+  const report = DATA.daily_video_report || null;
+  const history = Array.isArray(DATA.daily_video_report_history) ? DATA.daily_video_report_history : [];
+  if (!report) {
+    container.innerHTML = '<div class="home-short-empty">The end-of-day recap will appear here after the video pipeline publishes one.</div>';
+    return;
+  }
+  const videoUrl = safeMediaUrl(report.video_url);
+  const youtubeUrl = safeMediaUrl(report.youtube_url);
+  const thumbnailUrl = safeMediaUrl(report.thumbnail_url);
+  const recapDuration = Number(report.video_duration_seconds || 0);
+  const recapDurationLabel = Number.isFinite(recapDuration) && recapDuration > 0 ? ` · ${Math.round(recapDuration)} sec` : '';
+  const privacy = String(report.youtube_privacy_status || report.report_payload_json?.youtube_privacy_status || '').toLowerCase();
+  const canEmbedYoutube = !videoUrl && youtubeUrl && ['public', 'unlisted'].includes(privacy);
+  const videoId = report.youtube_video_id || (youtubeUrl.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/)([\w-]{11})/) || [])[1];
+  const embedUrl = canEmbedYoutube && videoId ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}` : '';
+  const media = videoUrl
+    ? `<div class="home-short-video-shell"><video controls playsinline preload="metadata"${thumbnailUrl ? ` poster="${safe(thumbnailUrl)}"` : ''}><source src="${safe(videoUrl)}" type="video/mp4">Your browser does not support video playback.</video></div>`
+    : (embedUrl
+      ? `<div class="home-short-video-shell"><iframe src="${safe(embedUrl)}" title="NEXUS paper trading recap" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`
+      : `<div class="home-short-empty">${youtubeUrl && privacy === 'private' ? 'This YouTube upload is private. The video file is not available in this deployment.' : 'No playable Short file is attached to this report yet.'}</div>`);
+  const links = [
+    videoUrl ? `<a href="${safe(videoUrl)}" target="_blank" rel="noopener noreferrer">Open video ↗</a>` : '',
+    youtubeUrl ? `<a href="${safe(youtubeUrl)}" target="_blank" rel="noopener noreferrer">Open YouTube ↗</a>` : ''
+  ].filter(Boolean).join('');
+  const past = history.filter(item => item && item.report_date && item.report_date !== report.report_date).slice(0, 4);
+  container.innerHTML = `${media}<div class="home-short-meta"><strong>Session covered · ${safe(report.report_date || 'date not recorded')}</strong><span>${safe(report.total_trades ?? 0)} reconciled trades · ${safe(report.status || 'report status unavailable')}${safe(recapDurationLabel)}</span><span>This recap describes the saved paper ledger for that date.</span></div>${links ? `<div class="home-short-links">${links}</div>` : ''}${past.length ? `<details class="home-short-history"><summary>Previous recaps</summary>${past.map(item => { const url = safeMediaUrl(item.video_url) || safeMediaUrl(item.youtube_url); return url ? `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${safe(item.report_date)} · ${safe(item.total_trades ?? 0)} trades ↗</a>` : `<span>${safe(item.report_date)} · video unavailable</span>`; }).join('')}</details>` : ''}`;
+}
+
+function openDailyShorts() {
+  navigate('jobs');
+  window.setTimeout(() => document.getElementById('daily-video-report-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
 }
 
 function initOrderQuickslip() {
@@ -1569,6 +1681,7 @@ function renderOverviewPage() {
   renderMarketRibbon();
   renderTacticalStrip();
   renderDayTraderFlow();
+  renderHomeShortsCard();
   renderMetricMatrix();
   renderStrategyHeroCard();
   renderEvidencePanel();
@@ -7307,6 +7420,8 @@ function renderDailyVideoReport() {
   }
 
   const pnlVal = report.net_pnl || 0;
+  const durationSec = Number(report.video_duration_seconds || 0);
+  const durationLabel = durationSec > 0 ? `${Math.round(durationSec)}s` : '';
   const pnlFormatted = `${pnlVal >= 0 ? '+' : ''}₹${Math.abs(pnlVal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const pnlColor = pnlVal >= 0 ? '#069669' : '#BA1A1A';
   const tradesCount = report.total_trades || 0;
@@ -7317,6 +7432,10 @@ function renderDailyVideoReport() {
 
   const payload = report.report_payload_json || {};
   const stageStatuses = payload.stage_statuses || {};
+  const youtubePrivacy = String(report.youtube_privacy_status || payload.youtube_privacy_status || '').toUpperCase();
+  const youtubeDescription = report.youtube_url
+    ? `YouTube: Uploaded${youtubePrivacy ? ` (${youtubePrivacy})` : ''}`
+    : (report.youtube_status || 'YouTube: Skipped');
   const aiSummary = payload.ai_summary || report.ai_summary || 'Executive summary unavailable.';
   const script = payload.narration_script || report.narration_script || '';
   const rawLessons = payload.lessons_learned || report.lessons_learned || [];
@@ -7354,7 +7473,7 @@ function renderDailyVideoReport() {
       <div class="daily-report-card">
         <span class="lbl">MEDIA & BROADCAST</span>
         <span class="val" style="font-size: 15px;">${report.video_url ? 'MP4 Ready' : 'Pending'}</span>
-        <span class="sub">${report.youtube_url ? 'YouTube: Uploaded (Private)' : (report.youtube_status || 'YouTube: Skipped')} • Email: ${report.email_status || 'Sent'}</span>
+        <span class="sub">${youtubeDescription} • Email: ${report.email_status || 'Sent'}</span>
       </div>
     </div>
 
@@ -7374,7 +7493,7 @@ function renderDailyVideoReport() {
         🎙️ Voice: ${report.voice_status || 'SUCCESS'}
       </span>
       <span class="stage-pill ${getStageClass(report.video_status || stageStatuses.VIDEO)}">
-        🎬 Short: ${report.video_status || 'SUCCESS'} (70s)
+        🎬 Short: ${report.video_status || 'SUCCESS'}${durationLabel ? ` (${durationLabel})` : ''}
       </span>
       <span class="stage-pill ${getStageClass(report.thumbnail_status || stageStatuses.THUMBNAIL || (report.thumbnail_url ? 'SUCCESS' : 'PENDING'))}">
         🖼️ Thumb: ${report.thumbnail_status || (report.thumbnail_url ? 'SUCCESS' : 'PENDING')} (${report.thumbnail_template || 'RESULT'})
@@ -7394,7 +7513,7 @@ function renderDailyVideoReport() {
           <!-- 9:16 Vertical Short -->
           <div class="short-video-wrapper">
             <div style="font-size: 10px; font-weight: 800; color: #38BDF8; letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase;">
-              📱 9:16 Short (70s)
+              📱 9:16 Short${durationLabel ? ` (${durationLabel})` : ''}
             </div>
             ${report.video_url ? `
               <video controls preload="metadata" poster="${report.thumbnail_url || ''}">

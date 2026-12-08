@@ -39,6 +39,55 @@ from ..arena.market_clock import MarketClock
 
 logger = logging.getLogger(__name__)
 
+_CYCLE_DETAIL_MARKER = "NEXUS_INTRADAY_CYCLE_JSON="
+
+
+def _latest_intraday_cycle(job_logs: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Extract the most recent cloud execution record, never the export simulation."""
+    for record in job_logs:
+        if record.get("job_type") != "INTRADAY_ARENA_CYCLE":
+            continue
+        summary = str(record.get("log_summary") or "")
+        detail = None
+        marker_at = summary.find(_CYCLE_DETAIL_MARKER)
+        if marker_at >= 0:
+            raw_json = summary[marker_at + len(_CYCLE_DETAIL_MARKER):].strip()
+            try:
+                detail = json.loads(raw_json)
+            except (TypeError, ValueError):
+                logger.warning("Could not parse structured intraday cycle telemetry")
+        clean_summary = summary.split(_CYCLE_DETAIL_MARKER, 1)[0].strip()
+        result = dict(detail or {})
+        started_at = record.get("started_at")
+        completed_at = record.get("completed_at")
+        try:
+            if started_at and completed_at and datetime.fromisoformat(str(completed_at).replace("Z", "+00:00")) < datetime.fromisoformat(str(started_at).replace("Z", "+00:00")):
+                completed_at = started_at
+        except (TypeError, ValueError):
+            completed_at = completed_at or started_at
+        result.update({
+            "last_run_at": completed_at or started_at,
+            "market_date": result.get("market_date") or record.get("target_date"),
+            "job_status": record.get("status"),
+            "records_stored": record.get("records_stored", 0),
+            "log_summary": clean_summary,
+            "details_available": detail is not None,
+        })
+        if "status" not in result:
+            result["status"] = record.get("status") or "UNKNOWN"
+        if "execution_status" not in result:
+            text = clean_summary.upper()
+            if "NO_LOCKED_FORECAST" in text:
+                result["execution_status"] = "NO_LOCKED_FORECAST"
+            elif "MARKET_CLOSED" in text or "OUTSIDE_MARKET" in text:
+                result["execution_status"] = "MARKET_CLOSED"
+            elif "FILL" in text and "0 FILL" not in text:
+                result["execution_status"] = "FILLED"
+            else:
+                result["execution_status"] = "DETAILS_NOT_RECORDED"
+        return result
+    return None
+
 
 def build_web_payload(
     portfolio_summary: Optional[Dict[str, Any]] = None,
@@ -230,6 +279,13 @@ def build_web_payload(
 
     # 7. Truthful System Health Metrics
     job_logs = get_job_execution_logs(limit=20)
+    intraday_cycle = _latest_intraday_cycle(job_logs)
+    # Keep the structured marker out of the generic jobs table; the dashboard
+    # has a dedicated view for this compact cycle summary.
+    for record in job_logs:
+        summary = str(record.get("log_summary") or "")
+        if _CYCLE_DETAIL_MARKER in summary:
+            record["log_summary"] = summary.split(_CYCLE_DETAIL_MARKER, 1)[0].strip()
     last_forecast = next((j for j in job_logs if "FORECAST" in j.get("job_type", "")), None)
     last_audit = next((j for j in job_logs if "AUDIT" in j.get("job_type", "")), None)
 
@@ -354,6 +410,7 @@ def build_web_payload(
             "day_trader_flow": arena_cycle_result.get("day_trader_flow", []),
             "market_clock": arena_cycle_result.get("market_clock", {}),
         },
+        "intraday_cycle": intraday_cycle,
         "market_analytics": arena_cycle_result.get("market_analytics", {}),
         "option_chain": arena_cycle_result.get("option_chain", {}),
         "recommended_options_strategies": arena_cycle_result.get("recommended_options_strategies", []),

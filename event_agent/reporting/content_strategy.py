@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class DailyContentPackage:
     report_date: str
-    content_theme: str                  # 'PROFITABLE_ALPHA' | 'STANDOUT_TRADE' | 'CAPITAL_PROTECTED' | 'AI_CONSENSUS' | 'SIGNAL_FAILURE' | 'NO_TRADE_PRESERVATION' | 'MARKET_CATALYST'
+    content_theme: str                  # Descriptive report topic; not a claim of causation
     content_score: float                # 0.0 - 100.0 priority score
     content_reason: str                 # Rational justification for selected theme
 
@@ -55,7 +55,7 @@ class DailyContentPackage:
     next_subheadline: str
     close_headline: str
 
-    # Voiceover Narration Script (60–75 seconds paced for ElevenLabs)
+    # Voiceover narration built from reconciled ledger facts only
     video_script: str
 
     # Thumbnail Contract (16:9, 1280x720)
@@ -95,30 +95,28 @@ class ContentIntelligenceEngine:
         ai: Optional[DailyAIAnalysisResult] = None,
     ) -> Tuple[str, float, str]:
         """
-        Determines the single most compelling, truthful narrative theme.
-
-        Priority order:
-        1. Exceptional result (|net_pnl| > ₹2,000 and winning trades)
-        2. Exceptional trade (single trade P&L > ₹1,000)
-        3. Important risk event (risk rejected trades > 0)
-        4. Interesting agent decision (multiple trades with agent distribution)
-        5. Signal failure / losing day (net_pnl < 0)
-        6. Strong AI insight / lessons
-        7. No-trade / capital preservation story
+        Select a factual topic from reconciled records; do not infer causes or
+        claim that a rejected trade saved money.
         """
         net_pnl = rec.net_pnl
         total_trades = rec.total_trades
         best_trade = rec.best_trade or {}
         best_trade_pnl = float(best_trade.get("net_pnl") or best_trade.get("gross_pnl") or 0.0)
-        risk_rejected = rec.risk_rejected_count + rec.rejected_trades_count
+        rejected_intents = int(rec.rejected_trades_count or 0)
 
-        # 1. Standout Single Trade (if a single trade earned >= ₹3,000 and dominates session)
+        if rec.data_sufficiency == "INSUFFICIENT_EVIDENCE" or rec.trading_status == "DATA_UNAVAILABLE":
+            return (
+                "NO_TRADE_PRESERVATION", 40.0,
+                "The report marks this session's execution evidence as insufficient or unavailable."
+            )
+
+        # A reported individual result is a topic, not a claim about why it occurred.
         if best_trade_pnl >= 3000.0 and best_trade.get("symbol"):
             sym = best_trade.get("symbol", "").replace(".NS", "")
             return (
                 "STANDOUT_TRADE",
                 96.0,
-                f"Exceptional trade in {sym} delivering +₹{best_trade_pnl:,.2f} gain."
+                f"The reconciliation identifies {sym} as the highest reported trade at ₹{best_trade_pnl:,.2f}."
             )
 
         # 2. Exceptional Profitable Result (|net_pnl| >= ₹2,000 and winning trades)
@@ -126,7 +124,7 @@ class ContentIntelligenceEngine:
             return (
                 "PROFITABLE_ALPHA",
                 94.0,
-                f"Strong alpha generated: net P&L of +₹{net_pnl:,.2f} with {rec.win_rate:.0f}% win rate."
+                f"The reconciliation reports net P&L of +₹{net_pnl:,.2f} across {total_trades} trades."
             )
 
         # 3. Standout Single Trade (single trade P&L >= ₹1,000)
@@ -135,15 +133,15 @@ class ContentIntelligenceEngine:
             return (
                 "STANDOUT_TRADE",
                 88.0,
-                f"Exceptional trade in {sym} delivering +₹{best_trade_pnl:,.2f} gain."
+                f"The reconciliation identifies {sym} as the highest reported trade at ₹{best_trade_pnl:,.2f}."
             )
 
         # 4. Important Risk Event (risk rejected trades > 0)
-        if risk_rejected > 0:
+        if rejected_intents > 0:
             return (
                 "CAPITAL_PROTECTED",
                 86.0,
-                f"TradeGuard blocked {risk_rejected} order(s); capital protected from adverse risk."
+                f"The reconciliation records {rejected_intents} rejected intent(s), including {int(rec.risk_rejected_count or 0)} risk and {int(rec.broker_rejected_count or 0)} broker rejections; avoided loss is not inferred."
             )
 
         # 5. Losing Day (net_pnl < 0)
@@ -151,7 +149,7 @@ class ContentIntelligenceEngine:
             return (
                 "SIGNAL_FAILURE",
                 85.0,
-                f"Negative session (-₹{abs(net_pnl):,.2f}); analyzing why signal broke down and how risk capped losses."
+                f"The reconciliation reports net P&L of -₹{abs(net_pnl):,.2f}; it does not establish the cause."
             )
 
         # 6. Agent Consensus / Multi-Agent Execution
@@ -159,7 +157,7 @@ class ContentIntelligenceEngine:
             return (
                 "AI_CONSENSUS",
                 80.0,
-                f"Multi-agent convergence across {len(rec.agent_pnl)} strategies with {total_trades} executed trades."
+                f"The reconciliation reports {total_trades} trades across {len(rec.agent_pnl)} strategy records."
             )
 
         # 7. Modest Profit
@@ -167,14 +165,14 @@ class ContentIntelligenceEngine:
             return (
                 "PROFITABLE_ALPHA",
                 75.0,
-                f"Net positive return (+₹{net_pnl:,.2f}) maintained across {total_trades} trade(s)."
+                f"The reconciliation reports net P&L of +₹{net_pnl:,.2f} across {total_trades} trade(s)."
             )
 
-        # 8. No Trades / Insufficient Edge
+        # No fills alone do not reveal why the system did not enter.
         return (
             "NO_TRADE_PRESERVATION",
             70.0,
-            "No trade triggered; NEXUS preserved capital due to insufficient catalyst edge."
+            f"The reconciliation records no trades for {rec.report_date}; it does not attribute a reason."
         )
 
     @classmethod
@@ -185,102 +183,48 @@ class ContentIntelligenceEngine:
         theme: str,
     ) -> str:
         """
-        Constructs a punchy, 60–75 second spoken script for ElevenLabs.
-        Pacing: ~130–150 words total across the 8 story beats.
+        Builds narration from reconciled figures only. AI-written explanations
+        are deliberately excluded from the voiceover to avoid unsupported claims.
         """
         pnl_val = rec.net_pnl
         pnl_sign = "+" if pnl_val >= 0 else "-"
-        pnl_formatted = f"{pnl_sign}₹{abs(pnl_val):,.0f}" if pnl_val != 0 else "₹0"
+        pnl_formatted = f"{pnl_sign} rupees {abs(pnl_val):,.0f}" if pnl_val != 0 else "zero rupees"
         trades_count = rec.total_trades
         best = rec.best_trade or {}
-        best_sym = (best.get("symbol") or "NIFTY").replace(".NS", "")
+        best_sym = (best.get("symbol") or "").replace(".NS", "")
         best_pnl = float(best.get("net_pnl") or best.get("gross_pnl") or 0.0)
+        date = rec.report_date
+        if rec.trading_status == "DATA_UNAVAILABLE" or rec.data_sufficiency == "INSUFFICIENT_EVIDENCE":
+            return f"NEXUS paper trading recap for {date}. The report marks execution evidence as unavailable or insufficient, so this video cannot confirm trade count or profit and loss. Please treat the figures as unavailable, not as zero. This is a simulated trading report, not financial advice."
 
-        # Catalyst & Watchlist extraction from AI
-        watchlist = "Nifty heavyweights"
-        if ai and ai.tomorrow_watchlist:
-            wl = ai.tomorrow_watchlist.replace("\n", ", ")
-            parts = [p.strip() for p in wl.split(",") if p.strip()]
-            if parts:
-                watchlist = ", ".join(parts[:3])
+        rejections = int(rec.rejected_trades_count or 0)
+        if trades_count == 0:
+            lines = [f"NEXUS paper trading recap for {date}.", f"The reconciliation records zero trades and net profit and loss of {pnl_formatted} for this report."]
+            if rejections:
+                lines.append(f"It also records {rejections} rejected intent{'' if rejections == 1 else 's'}, including {int(rec.risk_rejected_count or 0)} risk and {int(rec.broker_rejected_count or 0)} broker rejections. That count does not tell us what loss, if any, was avoided.")
+            else:
+                lines.append("No risk-rejected intents are listed in the reconciliation. The report does not record why no entry was placed.")
+            lines.append("These are paper trading records. A zero-trade report is not proof of a profitable or safer outcome. This is not financial advice.")
+            return " ".join(lines)
 
-        if theme == "PROFITABLE_ALPHA":
-            return (
-                f"What did NEXUS discover today? "
-                f"Before the opening bell, our quantitative event engine detected clean pre-market momentum across the Nifty 50. "
-                f"The algorithm identified strong institutional buying divergence, and our five autonomous strategy agents immediately evaluated the setup. "
-                f"Alpha Agent executed our highest conviction trade in {best_sym}, capturing an impressive {pnl_sign}₹{abs(best_pnl):,.0f}. "
-                f"Across {trades_count} reconciled trades, our disciplined execution closed with a {rec.win_rate:.0f} percent win rate and an authoritative net profit of {pnl_formatted}. "
-                f"Before placing a single rupee at risk, our thirty-four-gate TradeGuard verified position sizing, market spread, and portfolio exposure limits. "
-                f"Post-market Bayesian reconciliation confirmed our event weights correctly amplified the signal. "
-                f"Heading into tomorrow's session, NEXUS is tracking high-conviction order flow catalysts in {watchlist}. "
-                f"Trade smarter, live better. Reconciled paper trading report. Not financial advice."
-            )
-
-        elif theme == "STANDOUT_TRADE":
-            return (
-                f"What did NEXUS discover today? "
-                f"Our pre-market event intelligence identified an asymmetric catalyst in {best_sym}, and the algorithm moved decisively. "
-                f"Alpha Agent triggered entry right at key institutional support, riding price momentum into the morning high. "
-                f"The result was an exceptional standalone gain of +₹{abs(best_pnl):,.0f}, leading our overall session to close at {pnl_formatted}. "
-                f"Why did the trade work? Pre-market volume spikes signaled heavy accumulation before the broader market caught on. "
-                f"Our thirty-four-gate TradeGuard verified liquidity and maximum drawdown bounds before routing the order. "
-                f"The key systematic takeaway: disciplined catalyst identification consistently delivers alpha. "
-                f"NEXUS is now screening order books and momentum indicators for {watchlist} ahead of tomorrow's open. "
-                f"Trade smarter, live better. Reconciled paper trading report. Not financial advice."
-            )
-
-        elif theme == "CAPITAL_PROTECTED":
-            rejections = rec.risk_rejected_count + rec.rejected_trades_count
-            return (
-                f"What did NEXUS discover today? "
-                f"The morning signal looked tempting, but our risk engine saw danger that human traders easily miss. "
-                f"TradeGuard actively blocked {rejections} high-risk trade intents as volatility breached safety thresholds. "
-                f"While other market participants chased false breakouts, NEXUS preserved one hundred percent of portfolio balance. "
-                f"Net session P&L closed completely protected at zero rupees with zero unhedged downside exposure. "
-                f"Why did risk step in? Adverse bid-ask spreads and elevated market beta triggered mandatory defensive circuit breakers. "
-                f"In systematic trading, capital preservation is the greatest competitive edge. "
-                f"NEXUS is now scanning tomorrow's session for cleaner risk-reward catalysts in {watchlist}. "
-                f"Trade smarter, live better. Reconciled paper trading report. Not financial advice."
-            )
-
-        elif theme == "SIGNAL_FAILURE":
-            worst = rec.worst_trade or {}
-            worst_sym = (worst.get("symbol") or "NIFTY").replace(".NS", "")
-            return (
-                f"What did NEXUS discover today? "
-                f"Today the market delivered an unexpected macro headwind, and our directional thesis broke down. "
-                f"Across {trades_count} reconciled trades, session net P&L closed at {pnl_formatted}, primarily impacted by slippage in {worst_sym}. "
-                f"Why did the signal fail? Sector rotation accelerated faster than historical correlation models predicted. "
-                f"Did risk agree? Absolutely. Our strict stop-loss rules and thirty-four TradeGuard gates executed immediately, capping total portfolio drawdown within tight limits. "
-                f"What did our AI learn? Our Bayesian factor weights are recalibrating to factor in sudden sector rotation velocity. "
-                f"Tomorrow, NEXUS focuses on defensive positioning and critical support zones in {watchlist}. "
-                f"Trade smarter, live better. Reconciled paper trading report. Not financial advice."
-            )
-
-        elif theme == "AI_CONSENSUS":
-            return (
-                f"What did NEXUS discover today? "
-                f"Five isolated quantitative agents analyzed millions of data points and reached unanimous agreement. "
-                f"Alpha, Momentum, Macro, Defensive, and Contrarian sub-portfolios executed across {trades_count} reconciled trades, closing at {pnl_formatted}. "
-                f"Why did the strategy succeed? Diversified non-correlated execution neutralized single-stock idiosyncratic noise. "
-                f"Before entering the market, our thirty-four-gate TradeGuard verified exposure ceilings and volatility stress tests. "
-                f"Post-market reconciliation showed ninety-eight percent signal efficiency across all active strategies. "
-                f"Tomorrow, NEXUS continues systematic allocation with special attention to key catalysts in {watchlist}. "
-                f"Trade smarter, live better. Reconciled paper trading report. Not financial advice."
-            )
-
-        else: # NO_TRADE_PRESERVATION
-            return (
-                f"What did NEXUS discover today? "
-                f"NEXUS scanned the entire Nifty universe and made the most disciplined call in trading: no trade. "
-                f"Pre-market data revealed low volume participation and unfavorable risk-reward symmetry across all sectors. "
-                f"Instead of forcing trades and gambling capital, the system stayed completely on the sidelines. "
-                f"Session statistics: zero trades, zero rupees risked, and zero drawdown. "
-                f"Amateurs trade for excitement; quantitative systems trade only when an authoritative edge exists. "
-                f"Our AI models remain vigilant, continuously tracking order book shifts in {watchlist} for tomorrow's market open. "
-                f"Trade smarter, live better. Reconciled paper trading report. Not financial advice."
-            )
+        lines = [
+            f"NEXUS paper trading recap for {date}.",
+            f"The reconciliation records {trades_count} trade{'' if trades_count == 1 else 's'} and net profit and loss of {pnl_formatted}.",
+            f"The recorded win rate is {rec.win_rate:.0f} percent.",
+        ]
+        if best_sym:
+            best_sign = "plus" if best_pnl >= 0 else "minus"
+            lines.append(f"The highest reported trade is {best_sym}, at {best_sign} rupees {abs(best_pnl):,.0f}.")
+        worst = rec.worst_trade or {}
+        worst_sym = (worst.get("symbol") or "").replace(".NS", "")
+        worst_pnl = float(worst.get("net_pnl") or worst.get("gross_pnl") or 0.0)
+        if worst_sym and worst_sym != best_sym:
+            worst_sign = "plus" if worst_pnl >= 0 else "minus"
+            lines.append(f"The lowest reported trade is {worst_sym}, at {worst_sign} rupees {abs(worst_pnl):,.0f}.")
+        if rejections:
+            lines.append(f"The ledger also lists {rejections} rejected intent{'' if rejections == 1 else 's'}, including {int(rec.risk_rejected_count or 0)} risk and {int(rec.broker_rejected_count or 0)} broker rejections; avoided loss is not estimated here.")
+        lines.append("These are simulated paper results from the saved reconciliation. They are not live broker performance or financial advice.")
+        return " ".join(lines)
 
     @classmethod
     def build_thumbnail_spec(
@@ -298,51 +242,54 @@ class ContentIntelligenceEngine:
         best_sym = (best.get("symbol") or "").replace(".NS", "")
         best_pnl = float(best.get("net_pnl") or best.get("gross_pnl") or 0.0)
 
-        best_sym_display = best_sym if best_sym else "NIFTY"
+        best_sym_display = best_sym if best_sym else "SESSION"
         pnl_display = f"+₹{abs(best_pnl):,.0f}" if best_pnl >= 0 else f"-₹{abs(best_pnl):,.0f}"
         net_pnl_display = f"+₹{abs(net_pnl):,.0f}" if net_pnl >= 0 else f"-₹{abs(net_pnl):,.0f}"
 
+        if rec.trading_status == "DATA_UNAVAILABLE" or rec.data_sufficiency == "INSUFFICIENT_EVIDENCE":
+            return "NO_TRADE", "DATA UNAVAILABLE", "Execution evidence is insufficient", "#94A3B8", "PAPER REPORT"
+
         if theme == "PROFITABLE_ALPHA":
             template = "RESULT"
-            headline = "NEXUS CALLED IT"
+            headline = "PAPER RESULT"
             subheadline = f"{best_sym_display} {net_pnl_display}"
             accent_color = "#00E676"  # Vivid Green
-            badge_text = f"{rec.win_rate:.0f}% WIN RATE"
+            badge_text = "RECONCILED PAPER DATA"
 
         elif theme == "STANDOUT_TRADE":
             template = "SIGNAL"
-            headline = "THE WINNING SIGNAL"
+            headline = "TRADE RECORDED"
             subheadline = f"{best_sym_display} {pnl_display}"
             accent_color = "#00F0FF"  # Electric Cyan
             badge_text = "SNIPER TRADE"
 
         elif theme == "CAPITAL_PROTECTED":
             template = "RISK"
-            headline = "TRADE BLOCKED"
-            subheadline = "RISK SAVED CAPITAL"
+            headline = "REJECTIONS RECORDED"
+            subheadline = f"{rec.rejected_trades_count} INTENTS RECORDED"
             accent_color = "#FFD700"  # Gold
-            badge_text = "TRADEGUARD 34 GATES"
+            badge_text = "PAPER LEDGER"
 
         elif theme == "SIGNAL_FAILURE":
             template = "RESULT"
-            headline = "SIGNAL FAILED"
-            subheadline = f"RISK CAPPED LOSS • {net_pnl_display}"
+            headline = "PAPER RESULT"
+            subheadline = net_pnl_display
             accent_color = "#FF1744"  # Red
-            badge_text = "RISK MANAGED"
+            badge_text = "RECONCILED PAPER DATA"
 
         elif theme == "AI_CONSENSUS":
             template = "AI"
-            headline = "5 AI AGENTS"
-            subheadline = f"{rec.total_trades} CONVERGED TRADES"
+            headline = "STRATEGY ACTIVITY"
+            subheadline = f"{rec.total_trades} RECONCILED TRADES"
             accent_color = "#00F0FF"  # Cyan
-            badge_text = "CONSENSUS ALPHA"
+            badge_text = "PAPER LEDGER"
 
         else: # NO_TRADE_PRESERVATION
             template = "NO_TRADE"
-            headline = "ZERO TRADES"
-            subheadline = "NEXUS REFUSED TO GAMBLE"
+            headline = "NO TRADES RECORDED"
+            subheadline = "CHECK SESSION DETAILS"
             accent_color = "#94A3B8"  # Slate / Silver
-            badge_text = "CAPITAL PRESERVED"
+            badge_text = "PAPER REPORT"
 
         return template, headline, subheadline, accent_color, badge_text
 
@@ -377,52 +324,41 @@ class ContentIntelligenceEngine:
         best_sym = (best.get("symbol") or "NIFTY 50").replace(".NS", "")
         best_pnl = float(best.get("net_pnl") or best.get("gross_pnl") or 0.0)
 
-        # Dynamic Storyboard Headlines
-        if theme == "NO_TRADE_PRESERVATION":
-            hook = "NEXUS SAID: NO TRADE"
-            res_head = "ZERO TRADES"
-            res_sub = "100% Capital Preserved • Insufficient Edge"
-            trd_head = "NO CAPITAL AT RISK"
-            trd_sub = "Market volatility remained inside neutral band"
-            risk_head = "TRADEGUARD SHIELD ACTIVE"
-            risk_sub = "Refused to gamble in low-catalyst market"
-        elif theme == "CAPITAL_PROTECTED":
-            hook = "THE SIGNAL LOOKED GOOD..."
-            res_head = "TRADE BLOCKED"
-            res_sub = f"{rec.risk_rejected_count} Risk Rejection(s) • Capital Saved"
-            trd_head = "PROACTIVE RISK REJECTION"
-            trd_sub = "TradeGuard halted entry before broker fill"
-            risk_head = "34 GATES ENFORCED"
-            risk_sub = "Preserved 100% of trading balance"
-        elif theme == "SIGNAL_FAILURE":
-            hook = "THE SIGNAL FAILED"
-            res_head = pnl_formatted
-            res_sub = f"{rec.total_trades} Trades • Risk Capped Drawdown"
-            trd_head = "ADVERSE PRICE SLIPPAGE"
-            trd_sub = f"Closed at stop loss to eliminate catastrophic risk"
-            risk_head = "STOP LOSS TRIGGERED"
-            risk_sub = "Drawdown strictly contained within 2% limits"
+        # Narration and cards use ledger facts only; the AI summary/watchlist is
+        # intentionally excluded because it may invent the cause of a result.
+        risk_rejections = int(rec.rejected_trades_count or 0)
+        if rec.trading_status == "DATA_UNAVAILABLE" or rec.data_sufficiency == "INSUFFICIENT_EVIDENCE":
+            hook = "PAPER REPORT · DATA CHECK"
+            res_head = "DATA UNAVAILABLE"
+            res_sub = "Execution evidence is insufficient"
+            trd_head = "TRADE DETAILS"
+            trd_sub = "Not confirmed by this report"
+            risk_head = "RISK DETAILS"
+            risk_sub = "Not confirmed by this report"
+        elif rec.total_trades == 0:
+            hook = "PAPER SESSION RECAP"
+            res_head = "NO TRADES RECORDED"
+            res_sub = f"Net P&L {pnl_formatted} · {rec.report_date}"
+            trd_head = "NO ENTRY IN THE LEDGER"
+            trd_sub = "The report does not explain why"
+            risk_head = "REJECTIONS RECORDED"
+            risk_sub = f"{risk_rejections} total · {int(rec.risk_rejected_count or 0)} risk · {int(rec.broker_rejected_count or 0)} broker"
         else:
-            hook = "NEXUS SPOTTED SOMETHING"
-            res_head = pnl_formatted
-            res_sub = f"{rec.total_trades} Trades • {rec.win_rate:.0f}% Win Rate"
-            trd_head = f"{best_sym} WINNING SIGNAL"
-            trd_sub = f"Generated +₹{abs(best_pnl):,.0f} • Event Momentum"
-            risk_head = "34 GATES VERIFIED"
-            risk_sub = "Position size, spread & session limits confirmed"
+            hook = "PAPER SESSION RECAP"
+            res_head = f"{rec.total_trades} TRADES RECORDED"
+            res_sub = f"Net P&L {pnl_formatted} · {rec.report_date}"
+            trd_head = f"{best_sym} · REPORTED TRADE" if best else "TRADES RECONCILED"
+            trd_sub = f"Reported result {pnl_formatted} overall"
+            risk_head = "REJECTIONS RECORDED"
+            risk_sub = f"{risk_rejections} total · {int(rec.risk_rejected_count or 0)} risk · {int(rec.broker_rejected_count or 0)} broker"
 
-        agent_head = "5 AI AGENTS. 1 DECISION."
-        agent_sub = "Alpha · Momentum · Macro · Defensive · Contrarian"
-
-        # Why headline (from AI summary or factual metrics)
-        why_head = "QUANTITATIVE ATTRIBUTION"
-        why_sub = (ai.executive_summary[:90] + "...") if (ai and ai.executive_summary) else "Disciplined execution aligned with alpha thesis"
-
-        # Next headline
-        next_head = "WHAT'S NEXT FOR NEXUS?"
-        next_sub = f"Tracking: {ai.tomorrow_watchlist[:60] if (ai and ai.tomorrow_watchlist) else 'Nifty 50 Catalysts'}"
-
-        close_head = "TRADE SMARTER. LIVE BETTER."
+        agent_head = "DECISIONS IN CONTEXT"
+        agent_sub = f"{rec.total_trades} reconciled paper trade{'' if rec.total_trades == 1 else 's'}"
+        why_head = "WHAT THE LEDGER SHOWS"
+        why_sub = reason[:110]
+        next_head = "NEXT SESSION"
+        next_sub = "No forecast is included in this recap"
+        close_head = "PAPER TRADING RECAP · NOT FINANCIAL ADVICE"
 
         # Compute deterministic content data hash
         raw_hash_str = f"{rec.report_date}|{theme}|{pnl}|{rec.total_trades}|{best_sym}|{script}"

@@ -18,7 +18,7 @@
   <!-- Mobile Sidebar Overlay Backdrop -->
   <div class="mobile-sidebar-backdrop" id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
 
-  <!-- Left Navigation Bar (Stitch Screen 5bbea71045434e189ed0f2426779d132: Light Paper Edition) -->
+  <!-- Simple navigation for the paper trading desk -->
   <aside class="terminal-sidebar" id="terminal-sidebar" aria-label="NEXUS Global Navigation">
     <div class="sidebar-top">
       <!-- Mobile Close & Brand Header (visible on mobile drawer) -->
@@ -29,7 +29,7 @@
           </div>
           <div class="sidebar-mobile-brand-text">
             <span class="sidebar-mobile-brand-title">NEXUS AI</span>
-            <span class="sidebar-mobile-brand-sub">Executive Terminal</span>
+            <span class="sidebar-mobile-brand-sub">Paper trading desk</span>
           </div>
         </div>
         <button class="sidebar-mobile-close-btn" onclick="toggleMobileSidebar(false)" aria-label="Close navigation menu">
@@ -47,36 +47,30 @@
 
       <div class="sidebar-divider"></div>
 
-      <!-- Vertical Icon Navigation (7-Tab Layout) -->
+      <!-- Primary navigation: today, trades, and video recaps -->
       <nav class="sidebar-nav" aria-label="Command Terminal Navigation">
-        <a class="sidebar-nav-btn active" data-tab="overview" onclick="navigate('overview')" href="#/overview" aria-label="Dashboard [01]">
+        <a class="sidebar-nav-btn active" data-tab="overview" onclick="navigate('overview')" href="#/overview" aria-label="Today">
           <span class="material-symbols-outlined">dashboard</span>
-          <span class="sidebar-tooltip">[01] Dashboard</span>
+          <span class="sidebar-nav-label">Today</span>
         </a>
-        <a class="sidebar-nav-btn" data-tab="holdings" onclick="navigate('holdings')" href="#/holdings" aria-label="Holdings & Agents [02]">
-          <span class="material-symbols-outlined">account_balance_wallet</span>
-          <span class="sidebar-tooltip">[02] Holdings & Agents</span>
-        </a>
-        <a class="sidebar-nav-btn" data-tab="trades" onclick="navigate('trades')" href="#/trades" aria-label="Trades & Open Positions [03]">
+        <a class="sidebar-nav-btn" data-tab="trades" onclick="navigate('trades')" href="#/trades" aria-label="Paper trades">
           <span class="material-symbols-outlined">receipt_long</span>
-          <span class="sidebar-tooltip">[03] Trades &amp; Positions</span>
+          <span class="sidebar-nav-label">Paper trades</span>
         </a>
-        <a class="sidebar-nav-btn" data-tab="analysis" onclick="navigate('analysis', 'pre')" href="#/analysis/pre" aria-label="Pre/Post Market Analysis [04]">
-          <span class="material-symbols-outlined">insights</span>
-          <span class="sidebar-tooltip">[04] Market Analysis</span>
+        <a class="sidebar-nav-btn" data-tab="jobs" onclick="openDailyShorts()" href="#/jobs" aria-label="Daily Shorts">
+          <span class="material-symbols-outlined">smart_display</span>
+          <span class="sidebar-nav-label">Daily Shorts</span>
         </a>
-        <a class="sidebar-nav-btn" data-tab="news" onclick="navigate('news')" href="#/news" aria-label="Real-Time News Wire [05]">
-          <span class="material-symbols-outlined">newspaper</span>
-          <span class="sidebar-tooltip">[05] Live News Feed</span>
-        </a>
-        <a class="sidebar-nav-btn" data-tab="jobs" onclick="navigate('jobs')" href="#/jobs" aria-label="Jobs & Scheduler [06]">
-          <span class="material-symbols-outlined">schedule</span>
-          <span class="sidebar-tooltip">[06] Jobs & Ledger</span>
-        </a>
-        <a class="sidebar-nav-btn" data-tab="settings" onclick="navigate('settings', 'risk')" href="#/settings/risk" aria-label="Risk & Settings [07]">
-          <span class="material-symbols-outlined">shield</span>
-          <span class="sidebar-tooltip">[07] Risk & Settings</span>
-        </a>
+        <details class="sidebar-more-menu">
+          <summary><span class="material-symbols-outlined">more_horiz</span><span>More</span></summary>
+          <div class="sidebar-more-links">
+            <a href="#/holdings" onclick="navigate('holdings')">Positions &amp; agents</a>
+            <a href="#/analysis/pre" onclick="navigate('analysis', 'pre')">Market analysis</a>
+            <a href="#/news" onclick="navigate('news')">News</a>
+            <a href="#/jobs" onclick="navigate('jobs')">Jobs &amp; data health</a>
+            <a href="#/settings/risk" onclick="navigate('settings', 'risk')">Risk &amp; settings</a>
+          </div>
+        </details>
       </nav>
 
       <!-- Legacy Navigation Compatibility (Deep Links & Regression Suite) -->
@@ -95,7 +89,7 @@
 
     <!-- Bottom Operator Telemetry & Profile -->
     <div class="sidebar-bottom">
-      <div class="sidebar-telemetry-ping" onclick="navigate('jobs')" title="NSE/BSE L2 Feed: Live • 0.8ms Latency">
+      <div class="sidebar-telemetry-ping" onclick="navigate('jobs')" title="Open jobs and data health">
         <div class="sidebar-ping-circle">
           <span class="sidebar-pulse-dot"></span>
         </div>
@@ -162,6 +156,7 @@
           <span>Menu</span>
         </button>
 
+        <div class="nexus-header-title"><strong>NEXUS</strong><span>Paper trading desk</span></div>
         <div class="terminal-search-wrapper" onclick="openCommandPalette()">
           <span class="material-symbols-outlined search-icon">search</span>
           <input type="text" readonly placeholder="Search instrument, strike, algorithm, execution node..." class="terminal-search-input">
@@ -233,26 +228,52 @@
 
         <!-- DAY-TRADER FLOW: the primary explanation of what the system is doing -->
         <section class="day-trader-command" id="day-trader-flow" aria-labelledby="day-trader-flow-title">
-          <div class="day-trader-command-head">
+          <div class="home-desk-header">
             <div>
-              <div class="day-trader-kicker">PAPER TRADING WORKFLOW</div>
-              <h1 id="day-trader-flow-title">Day Trader Flow</h1>
-              <p>Every candidate moves through these seven checks. A trade is placed only when all required checks are green.</p>
+              <div class="day-trader-kicker">YOUR PAPER TRADING DESK</div>
+              <h1 id="day-trader-flow-title">Your latest trading update</h1>
+              <p>See when the system last ran, what it decided, and whether a paper order was recorded.</p>
             </div>
-            <div class="day-trader-state" id="day-trader-state">
+            <div class="day-trader-state" id="day-trader-state" aria-live="polite">
               <span class="day-trader-state-dot"></span>
               <div>
                 <strong id="day-trader-state-title">CHECKING STATUS</strong>
-                <span id="day-trader-state-detail">Reading the latest cycle...</span>
+                <span id="day-trader-state-detail">Loading the latest recorded run…</span>
               </div>
             </div>
           </div>
 
-          <div class="day-trader-explanation" id="day-trader-explanation"></div>
+          <div class="home-desk-grid">
+            <section class="home-flow-card" aria-labelledby="home-flow-heading">
+              <div class="home-section-heading">
+                <div><span class="home-section-icon">◷</span><h2 id="home-flow-heading">Latest automated run</h2></div>
+                <span id="day-trader-flow-date" class="home-run-date">Date not recorded</span>
+              </div>
+              <div class="day-trader-explanation" id="day-trader-explanation"></div>
+              <div class="day-trader-stages" id="day-trader-stages" aria-label="Activity from the latest trading run"></div>
+              <div class="day-trader-latest" id="day-trader-latest"></div>
+              <details class="home-how-it-works">
+                <summary>How to read this</summary>
+                <p>The system only records simulated paper orders. Each line is based on the latest saved cloud cycle. A step marked “not reached” means an earlier check stopped the candidate.</p>
+              </details>
+            </section>
 
-          <div class="day-trader-stages" id="day-trader-stages" aria-label="Day trader workflow stages"></div>
-
-          <div class="day-trader-latest" id="day-trader-latest"></div>
+            <aside class="home-side-column">
+              <section class="home-recap-card" id="home-eod-short-card" aria-labelledby="home-eod-short-title">
+                <div class="home-section-heading">
+                  <div><span class="home-section-icon">▶</span><h2 id="home-eod-short-title">Daily Short</h2></div>
+                  <span class="home-short-tag">SESSION RECAP</span>
+                </div>
+                <div id="home-eod-short-content"></div>
+              </section>
+              <section class="home-note-card">
+                <span class="home-note-stamp">PAPER ONLY</span>
+                <h2>No real money is used</h2>
+                <p>These are simulated orders and model-based analysis. See the trade ledger for recorded entries and exits.</p>
+                <a href="#/trades" onclick="navigate('trades')">Open paper trades →</a>
+              </section>
+            </aside>
+          </div>
         </section>
 
         <!-- METRIC METADATA MATRIX (Above-The-Fold 6-Card Institutional KPI Grid) -->
@@ -2232,8 +2253,8 @@
         <section class="section-panel" id="daily-video-report-panel" style="margin-bottom: 20px;">
           <div class="section-header">
             <div class="section-title-group">
-              <h3>DAILY AUTOMATED VIDEO REPORT &amp; BROADCAST</h3>
-              <p>Autonomous 18:30 IST Pipeline (Upstox Reconciliation → OpenRouter AI → ElevenLabs Voice → 60–75s YouTube Short &amp; 16:9 Thumbnail → YouTube API → Executive Email)</p>
+              <h3>END-OF-DAY PAPER TRADING SHORT</h3>
+              <p>A short video recap of the saved paper-trade ledger. The displayed date belongs to the session being summarized.</p>
             </div>
             <div style="display: flex; align-items: center; gap: 10px;">
               <span class="badge" id="daily-report-status-badge">PENDING</span>
@@ -2860,32 +2881,20 @@
     <div class="mobile-bottom-nav-inner">
       <a class="mobile-nav-btn active" data-tab="overview" onclick="navigate('overview')" href="#/overview">
         <span class="material-symbols-outlined">dashboard</span>
-        <span>Dashboard</span>
-      </a>
-      <a class="mobile-nav-btn" data-tab="holdings" onclick="navigate('holdings')" href="#/holdings">
-        <span class="material-symbols-outlined">account_balance_wallet</span>
-        <span>Holdings</span>
+        <span>Today</span>
       </a>
       <a class="mobile-nav-btn" data-tab="trades" onclick="navigate('trades')" href="#/trades">
         <span class="material-symbols-outlined">receipt_long</span>
         <span>Trades</span>
       </a>
-      <a class="mobile-nav-btn" data-tab="analysis" onclick="navigate('analysis', 'pre')" href="#/analysis/pre">
-        <span class="material-symbols-outlined">insights</span>
-        <span>Analysis</span>
+      <a class="mobile-nav-btn" data-tab="jobs" onclick="openDailyShorts()" href="#/jobs">
+        <span class="material-symbols-outlined">smart_display</span>
+        <span>Shorts</span>
       </a>
-      <a class="mobile-nav-btn" data-tab="news" onclick="navigate('news')" href="#/news">
-        <span class="material-symbols-outlined">newspaper</span>
-        <span>News</span>
-      </a>
-      <a class="mobile-nav-btn" data-tab="jobs" onclick="navigate('jobs')" href="#/jobs">
-        <span class="material-symbols-outlined">schedule</span>
-        <span>Jobs</span>
-      </a>
-      <a class="mobile-nav-btn" data-tab="settings" onclick="navigate('settings', 'risk')" href="#/settings/risk">
-        <span class="material-symbols-outlined">shield</span>
-        <span>Settings</span>
-      </a>
+      <button class="mobile-nav-btn mobile-nav-menu-btn" data-tab="settings" onclick="toggleMobileSidebar(true)" type="button">
+        <span class="material-symbols-outlined">more_horiz</span>
+        <span>More</span>
+      </button>
     </div>
   </nav>
 

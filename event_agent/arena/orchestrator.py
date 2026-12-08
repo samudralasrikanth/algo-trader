@@ -255,6 +255,10 @@ class ArenaOrchestrator:
                 "deterministic_screen": "PASSED" if evaluation.is_approved else "REJECTED",
                 "reporting_status": reporting_status,
                 "day_trader_flow_status": flow_result.status,
+                "entry_price": round(float(proposal.entry_price or 0.0), 2),
+                "stop_loss": round(float(proposal.stop_loss or 0.0), 2),
+                "target": round(float(proposal.target or 0.0), 2),
+                "quantity": int(evaluation.adjusted_quantity or 0),
             })
 
             if evaluation.is_approved and evaluation.adjusted_quantity > 0:
