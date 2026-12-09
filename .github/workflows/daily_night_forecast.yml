@@ -39,6 +39,14 @@ jobs:
           python3 run_night_forecast.py
           python3 generate_web_data.py
 
+      - name: Set up Node.js for Netlify Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Netlify Function Dependencies
+        run: npm ci --omit=dev --no-audit --no-fund
+
       - name: Deploy to Netlify
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}

@@ -1,0 +1,8 @@
+import type { Metadata } from "next";
+import { ContentPage } from "@/components/content-page";
+export const metadata: Metadata = { title: "About NEXORA" };
+export default function AboutPage() { return <ContentPage data={{ eyebrow:"About NEXORA", title:"A company shaped by the people who make it", intro:"NEXORA brings people together around shared skills, professional identity and meaningful project opportunities.", sections:[
+  {title:"A company community, built for real life",body:"People join the community and remain part of it whether they are currently contributing to a project, learning something new or taking time away. Membership is continuous; participation is optional.",bullets:["Your professional profile and contribution history remain yours.","You set your availability and can update it when life changes.","An invitation is an option to consider, never an obligation."]},
+  {title:"Designations with meaning",body:"A professional designation reflects skills and experience reviewed through a clear process. Community leadership roles are identified separately. Membership, a company identity or a designation does not by itself mean someone is an employee."},
+  {title:"Opportunity, with clear agreements",body:"When a client project arrives, NEXORA identifies members whose verified skills and availability may fit. People can accept or decline. For paid work, the scope, responsibilities and compensation are agreed before work starts."}
+],cta:{title:"Find your place in the community.",body:"Start with your profile and the skills you want to share.",label:"Join NEXORA",href:"/join"}}}/>; }

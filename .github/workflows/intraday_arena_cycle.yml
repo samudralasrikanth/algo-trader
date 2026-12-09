@@ -61,6 +61,14 @@ jobs:
           PAPER_BROKER: upstox_sandbox
         run: python3 run_intraday_cycle.py
 
+      - name: Set up Node.js for Netlify Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Netlify Function Dependencies
+        run: npm ci --omit=dev --no-audit --no-fund
+
       - name: Refresh Dashboard Snapshot
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

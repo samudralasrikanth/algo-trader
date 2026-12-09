@@ -22,10 +22,28 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import IntEnum
 import logging
+import math
 import time
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
+
+
+def _safe_float(value: Any, default: float = 0.0) -> float:
+    """Convert optional market/position values without aborting exit evaluation."""
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return result if math.isfinite(result) else default
+
+
+def _safe_int(value: Any, default: int = 0) -> int:
+    """Convert optional counters without aborting exit evaluation."""
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
 
 
 class ExitPriority(IntEnum):
@@ -82,12 +100,12 @@ class EquityFuturesExitEngine:
     ) -> Optional[ExitSignal]:
         pos_id = position.get("position_id", "")
         symbol = position.get("symbol", "")
-        entry_price = float(position.get("entry_price", 0.0))
-        target_price = float(position.get("target_price", position.get("target", 0.0)))
-        stop_loss = float(position.get("stop_loss", 0.0))
+        entry_price = _safe_float(position.get("entry_price"))
+        target_price = _safe_float(position.get("target_price", position.get("target", 0.0)))
+        stop_loss = _safe_float(position.get("stop_loss"))
         pos_side = str(position.get("position_side", "LONG")).upper()
-        high_price = float(position.get("high_since_entry", max(entry_price, current_price)))
-        low_price = float(position.get("low_since_entry", min(entry_price, current_price)))
+        high_price = _safe_float(position.get("high_since_entry"), max(entry_price, current_price))
+        low_price = _safe_float(position.get("low_since_entry"), min(entry_price, current_price))
 
         # Priority 1: BROKER / SAFETY EMERGENCY
         if is_kill_switch_active:
@@ -130,7 +148,7 @@ class EquityFuturesExitEngine:
             )
 
         # Priority 3: DATA INTEGRITY FAILURE
-        quote_age = market_context.get("quote_age_seconds", 0.0) if market_context else 0.0
+        quote_age = _safe_float(market_context.get("quote_age_seconds")) if market_context else 0.0
         if quote_age > 300.0:  # 5 minutes stale equity quote
             return ExitSignal(
                 position_id=pos_id,
@@ -158,7 +176,7 @@ class EquityFuturesExitEngine:
             )
 
         # Priority 5: LIQUIDITY FAILURE (Spread > 2.0%)
-        spread_pct = market_context.get("spread_pct", 0.0) if market_context else 0.0
+        spread_pct = _safe_float(market_context.get("spread_pct")) if market_context else 0.0
         if spread_pct > 0.02:
             return ExitSignal(
                 position_id=pos_id,
@@ -171,7 +189,7 @@ class EquityFuturesExitEngine:
             )
 
         # Priority 6: EXPIRY / TIME STOP (Holding > 7 trading days)
-        days_held = int(position.get("days_held", 0))
+        days_held = _safe_int(position.get("days_held"))
         if days_held >= 7 and abs(unrealized_pct) < 0.5:
             return ExitSignal(
                 position_id=pos_id,
@@ -229,13 +247,13 @@ class OptionsExitEngine:
     ) -> Optional[ExitSignal]:
         pos_id = position.get("position_id", "")
         symbol = position.get("symbol", "")
-        entry_premium = float(position.get("entry_price", 0.0))
-        target_premium = float(position.get("target_price", position.get("target", 0.0)))
-        stop_loss_premium = float(position.get("stop_loss", 0.0))
+        entry_premium = _safe_float(position.get("entry_price"))
+        target_premium = _safe_float(position.get("target_price", position.get("target", 0.0)))
+        stop_loss_premium = _safe_float(position.get("stop_loss"))
         pos_side = str(position.get("position_side", "LONG")).upper()
-        days_to_expiry = int(position.get("days_to_expiry", 7))
-        iv_entry = float(position.get("iv_at_entry", 0.20))
-        current_iv = float(position.get("current_iv", iv_entry))
+        days_to_expiry = _safe_int(position.get("days_to_expiry"), 7)
+        iv_entry = _safe_float(position.get("iv_at_entry"), 0.20)
+        current_iv = _safe_float(position.get("current_iv"), iv_entry)
 
         # Priority 1: BROKER / SAFETY EMERGENCY
         if is_kill_switch_active:
@@ -252,7 +270,7 @@ class OptionsExitEngine:
 
         # Priority 2: Hard Broker-side Protective Stop (Evaluated regardless of quote staleness!)
         # If market data is stale, we STILL check if underlying spot breached hard safety boundary
-        underlying_stop = float(position.get("underlying_stop", 0.0))
+        underlying_stop = _safe_float(position.get("underlying_stop"))
         if underlying_stop > 0:
             if pos_side == "LONG" and underlying_spot <= underlying_stop:
                 return ExitSignal(
@@ -299,7 +317,7 @@ class OptionsExitEngine:
             )
 
         # Priority 4: THESIS INVALIDATED (Underlying reversal > 1.2%)
-        underlying_move_against = float(position.get("underlying_move_against_pct", 0.0))
+        underlying_move_against = _safe_float(position.get("underlying_move_against_pct"))
         if underlying_move_against >= 1.2:
             return ExitSignal(
                 position_id=pos_id,
@@ -312,7 +330,7 @@ class OptionsExitEngine:
             )
 
         # Priority 5: LIQUIDITY FAILURE (Spread > 8.0%)
-        spread_pct = market_context.get("spread_pct", 0.0) if market_context else 0.0
+        spread_pct = _safe_float(market_context.get("spread_pct")) if market_context else 0.0
         if spread_pct > 0.08:
             return ExitSignal(
                 position_id=pos_id,
@@ -361,7 +379,7 @@ class OptionsExitEngine:
             )
 
         # Priority 8: TRAILING STOP (+30% profit lock)
-        peak_premium = float(position.get("peak_premium", entry_premium))
+        peak_premium = _safe_float(position.get("peak_premium"), entry_premium)
         peak_pnl_pct = ((peak_premium - entry_premium) / entry_premium) * 100.0
         if peak_pnl_pct >= 40.0 and pnl_pct <= (peak_pnl_pct * 0.50):
             return ExitSignal(
@@ -395,14 +413,16 @@ class ExitEngine:
             sym = pos.get("symbol", "")
             inst_type = str(pos.get("instrument_type", pos.get("instrument", {}).get("instrument_type", "EQUITY"))).upper()
             quote_data = market_quotes.get(sym, {})
-            current_price = float(quote_data.get("price", pos.get("current_price", pos.get("entry_price", 0.0))))
+            current_price = _safe_float(
+                quote_data.get("price", pos.get("current_price", pos.get("entry_price", 0.0)))
+            )
 
             if "OPTION" in inst_type:
                 is_stale = quote_data.get("is_stale", False)
                 sig = OptionsExitEngine.evaluate(
                     position=pos,
                     current_premium=current_price,
-                    underlying_spot=float(quote_data.get("spot_price", current_price)),
+                    underlying_spot=_safe_float(quote_data.get("spot_price"), current_price),
                     is_stale_data=is_stale,
                     is_kill_switch_active=is_kill_switch_active,
                     market_context=quote_data,

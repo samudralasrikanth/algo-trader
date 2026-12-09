@@ -181,7 +181,16 @@ jobs:
             --trigger-source "${{ inputs.trigger_source || 'WORKFLOW_DISPATCH' }}" \
             $EXTRA_ARGS
 
-      - name: 7. Deploy Updated Static Snapshots to Netlify
+      - name: 7. Set up Node.js for Netlify Functions
+        # Netlify bundles functions from this checkout; install their root dependencies first.
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 8. Install Netlify Function Dependencies
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      - name: 9. Deploy Updated Static Snapshots to Netlify
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || 'f5474525-5305-4487-b0d8-e5b66d0566cb' }}
@@ -193,7 +202,7 @@ jobs:
           fi
 
 
-      - name: 8. Upload Execution Logs & Telemetry Artifacts
+      - name: 10. Upload Execution Logs & Telemetry Artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -204,4 +213,4 @@ jobs:
             web_app/reports/audio/
             web_app/reports/videos/
             web_app/reports/thumbnails/
-          retention-days: 14
+          retention-days: 3
