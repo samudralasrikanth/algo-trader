@@ -6384,3 +6384,6 @@ body { padding-bottom: 24px; }
   .journal-brand-lockup img { width: 164px; height: 38px; }
 }
 
+
+/* Direct Creator Studio entry on every screen and on the home page. */
+.creator-entry-link{display:inline-flex;align-items:center;white-space:nowrap;padding:9px 13px;border-radius:9px;background:#254c39;color:#efffe9;text-decoration:none;font:700 13px Inter,sans-serif}.creator-home-card{display:flex;align-items:center;gap:15px;border:1px solid #b4c7a9;background:#e8f0df;color:#243d2a;border-radius:16px;padding:20px 24px;margin:12px 0 26px;text-decoration:none}.creator-home-card strong{display:block;font-size:22px}.creator-home-card small{display:block;margin-top:5px;font-size:13px;color:#52634d}.creator-home-icon{display:grid;place-items:center;background:#254c39;color:#d9f3b9;width:48px;height:48px;border-radius:12px;font-size:22px}.creator-home-open{margin-left:auto;font-weight:700;font-size:13px}@media(max-width:700px){.creator-home-card{padding:16px;flex-wrap:wrap}.creator-home-open{margin-left:63px}.creator-entry-link{font-size:11px;padding:8px}.terminal-header-actions .creator-entry-link{display:inline-flex!important}}

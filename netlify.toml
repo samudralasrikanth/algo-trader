@@ -51,6 +51,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/creator/status"
+  to = "/.netlify/functions/creator_status"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

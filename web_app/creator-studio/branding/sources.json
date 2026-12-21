@@ -1,0 +1,14 @@
+{
+  "artwork": "Original house/check, hanger and folded-paper line drawings created for this project.",
+  "generator": "nexus_video/local_studio/brand_assets.py using local Pillow",
+  "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+  "externalAssets": [],
+  "serviceCostUSD": 0,
+  "apiKeysRequired": [],
+  "dimensions": {
+    "avatars": "800x800 PNG",
+    "youtubeBanner": "2560x1440 PNG; centered text and logo",
+    "facebookCover": "1640x924 PNG"
+  },
+  "specificationSource": "https://support.google.com/youtube/answer/10456525?hl=en"
+}

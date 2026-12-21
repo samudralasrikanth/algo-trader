@@ -1,0 +1,55 @@
+{
+  "profiles": [
+    {
+      "platform": "youtube",
+      "name": "Smart Living Studio",
+      "handle": "SmartLivingStudioUS",
+      "niche": "Practical home tips and small-space organization",
+      "category": "Howto & Style",
+      "color": "#b9e69c",
+      "tagline": "Small changes. Easier everyday living.",
+      "bio": "Practical ideas for calmer, easier everyday living.\n\nSmart Living Studio shares short English videos about small-space organization, simple home routines, and thoughtful everyday upgrades. Start with what you own, measure before buying, and adapt each idea to your space.\n\nOur demonstrations use AI-generated visuals and synthetic narration. Review product instructions and confirm dimensions before trying an idea.\n\nFollow for useful ideas you can put into action.",
+      "avatar": "youtube-avatar.png",
+      "cover": "youtube-banner.png",
+      "firstVideo": "3 small kitchen reset moves you can try today",
+      "status": "Profile published; first Short published",
+      "url": "https://www.youtube.com/@SmartLivingStudioUS",
+      "channelId": "UC2hh-hkZtiHuuoc1NPo6e2w"
+    },
+    {
+      "platform": "instagram",
+      "name": "Smart Living Style",
+      "handle": "smartlivingstyleus",
+      "niche": "Affordable everyday fashion and restyling",
+      "category": "Digital creator",
+      "color": "#f4b7a2",
+      "tagline": "Wear more of what you own.",
+      "bio": "Wear more of what you own.\nEasy outfit ideas, restyling & everyday looks.\nAI-created style demonstrations.",
+      "avatar": "instagram-avatar.png",
+      "cover": null,
+      "firstVideo": "Two easy ways to style a white top",
+      "status": "Creator profile branded; first Reel published",
+      "url": "https://www.instagram.com/smartlivingstyleus/"
+    },
+    {
+      "platform": "facebook",
+      "name": "Smart Living Crafts",
+      "handle": "smartlivingcrafts",
+      "niche": "Original quick crafts and reuse ideas",
+      "category": "Digital creator",
+      "color": "#b9c8ff",
+      "tagline": "Make something useful from something ordinary.",
+      "bio": "Original quick crafts and clever reuse ideas. Simple supplies. AI-created demonstrations.",
+      "avatar": "facebook-avatar.png",
+      "cover": "facebook-cover.png",
+      "firstVideo": "Fold a paper airplane from one sheet",
+      "status": "Creator Page branded; first Reel published",
+      "url": "https://www.facebook.com/smartlivingcrafts/",
+      "pageId": "61597978854009"
+    }
+  ],
+  "serviceCostUSD": 0,
+  "accountStatus": "See each profile's status and the pilot publication record for live videos. Public profiles and API connections are separate.",
+  "handles": "Requested handles must be checked on the platforms before use.",
+  "country": "Use the owner's actual country when a platform asks. US is the intended audience."
+}

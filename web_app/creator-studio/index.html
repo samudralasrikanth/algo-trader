@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Creator Studio · NEXUS</title>
+  <link rel="stylesheet" href="./studio.css">
+  <script>if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) location.replace('./operations/');</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/#/overview"><span class="mark">N</span><span>NEXUS <small>CREATOR WORKSPACE</small></span></a>
+    <a class="back" href="/#/overview">← Back to terminal</a>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="dot"></span> CREATOR STUDIO <span class="divider">/</span> US MARKET</div>
+        <h1>Smart Living Studio</h1>
+        <p>Create English videos for US renters. Generate a narrated MP4 now or let your daily schedule build it for you.</p>
+        <div class="tags"><span>English · US</span><span>9:16 video</span><span>7-day pilot</span></div>
+      </div>
+      <div class="hero-image" aria-hidden="true"></div>
+    </section>
+    <section id="goal-strip" class="goal-strip" aria-label="Weekly US view goal"></section>
+    <nav class="tabs" aria-label="Studio sections">
+      <button data-tab="generation" class="active">Generate videos</button>
+      <button data-tab="planner">Content planner</button>
+      <button data-tab="social">Social accounts</button>
+      <button data-tab="analytics">US view tracker</button>
+      <button data-tab="workflow">Production guide</button>
+    </nav>
+    <section id="generation" class="tab-panel">
+      <div id="connection" class="connection" role="status">Connecting to the video renderer…</div>
+      <section class="box full-film-box"><div class="section-head"><div><div class="eyebrow">LIVE PRODUCTION</div><h2>Daily action-video pipeline</h2></div><a class="primary" href="./operations/">Open production dashboard →</a></div><p>US Eastern schedule, research shortlists, recorded step timings, moving-footage review, publishing controls and first-payment goals.</p></section>
+      <section class="box full-film-box"><div class="section-head"><div><div class="eyebrow">THREE PLATFORM PILOT</div><h2>First action videos</h2></div><a class="primary" href="./pilot/">Watch and download videos →</a></div><p>30–60 second original scripts, male or female local narration, moving footage matched to each spoken action, and separate platform branding.</p></section>
+      <section class="box full-film-box" aria-label="Full 40-second cinematic film">
+        <div class="section-head"><div><div class="eyebrow">FULL CINEMATIC FILM · FREE TOOLS</div><h2>A calmer kitchen cabinet · 40 seconds</h2></div><span id="full-film-status" class="status-pill">Checking footage</span></div>
+        <p id="full-film-message" role="status">Loading the 40-second production plan…</p>
+        <div id="full-film-audio"></div>
+        <div id="full-film-imports" class="full-film-imports"></div>
+        <div class="actions"><button class="primary" id="generate-full-film" disabled>Generate full 40-second video</button><a class="secondary" href="./cinematic-full-plan.json" download>Script &amp; shot timing</a><a class="secondary" href="https://flow.google.com/project/f66900dd-0ad6-459c-800f-de68a09b4211" target="_blank" rel="noopener">Open existing Flow clips ↗</a></div>
+        <p class="muted">This film uses the same generated woman and the same local Charvi female voice. The first source clip is saved. The other two completed clips need a manual Flow download because browser security blocked the media export. Import those eight-second MP4s below. The full film will appear in the player and generation history after rendering. No new paid generation is performed.</p>
+      </section>
+      <div class="generation-grid">
+        <div class="box generation-form">
+          <div class="eyebrow">CREATE A VIDEO</div><h2>Choose. Generate. Watch.</h2>
+          <label>Topic<select id="generate-topic"></select></label>
+          <label>Visuals<select id="generate-mode"><option value="cinematic">Realistic AI footage · free cinematic sample</option><option value="animation">3D actions timed to the spoken steps</option><option value="concept">Concept draft with camera movement</option></select></label>
+          <div id="cinematic-guide" class="box hidden">
+            <strong>Free cinematic workflow</strong>
+            <p class="muted">The kitchen sample uses a realistic AI-generated woman and the original female voice. Rebuild it locally using the saved clips at no service cost.</p>
+            <p class="muted">New realistic footage is generated in Google Flow's free browser allowance, then downloaded for editing here. There is no paid video API connection. Keep the required provider watermark.</p>
+            <div class="actions"><a class="secondary" href="https://flow.google.com/project/f66900dd-0ad6-459c-800f-de68a09b4211" target="_blank" rel="noopener">Open free generation project ↗</a><a class="secondary" href="./cinematic-shot-plan.json" download>Shot prompts &amp; timing</a></div>
+          </div>
+          <p class="muted">Seven original topics have matching 3D scenes. Custom scripts need footage that matches their actions. Uploaded footage takes priority.</p>
+          <details class="new-topic"><summary>Start with a new topic</summary>
+            <label>Your Smart Living topic<input id="generate-title" maxlength="70" placeholder="A tidy entryway for a small apartment"></label>
+            <label>Template<select id="generate-category"><option>Small spaces</option><option>Desk setups</option><option>Smart home</option><option>Budget upgrades</option><option>Home routines</option></select></label>
+            <button class="secondary" id="draft-topic">Draft script</button>
+            <p class="muted">Adapts a local editorial template. Review the steps for your topic.</p>
+          </details>
+          <label>English script<textarea id="generate-script" rows="7" maxlength="1800"></textarea></label>
+          <div class="render-spec"><span>Female voice</span><span>720 × 1280 MP4</span><span>Spoken captions</span></div>
+          <details><summary>Use your own footage or voice</summary>
+            <label>Video or image<input id="generate-visual" type="file" accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp"></label>
+            <label>Narration, optional<input id="generate-audio" type="file" accept="audio/wav,audio/mpeg,audio/mp4,audio/aiff"></label>
+            <p class="muted">Use media you own or have permission to use. Up to 50 MB per file. Uploaded footage replaces the concept image.</p>
+          </details>
+          <button id="generate-video" class="primary generate-button" disabled>Generate video</button>
+          <p id="generate-message" class="notice" role="status" aria-live="polite"></p>
+          <p id="render-cost" class="muted"></p>
+        </div>
+        <div class="box result-box">
+          <div class="section-head"><div><div class="eyebrow">RENDER OUTPUT</div><h2>Your generated video</h2></div><span id="job-status" class="status-pill">No job yet</span></div>
+          <div id="render-progress" class="hidden"><progress id="job-progress" max="100" value="0"></progress><p id="job-message" role="status" aria-live="polite"></p></div>
+          <div id="generated-player" class="generated-player"><div><span class="play-symbol">▶</span><p>Choose a topic and click Generate video.</p><small>The finished MP4 appears here.</small></div></div>
+          <div id="generated-downloads" class="actions"></div>
+          <p id="generated-note" class="muted">Default visuals are original 3D demonstrations with moving objects and hands. Upload footage for a filmed demonstration.</p>
+        </div>
+      </div>
+      <section class="box schedule-box">
+        <div class="section-head"><div><div class="eyebrow">DAILY GENERATION</div><h2>What runs, and when</h2></div><span id="schedule-state" class="status-pill">Connecting</span></div>
+        <p id="next-generation">Loading schedule…</p>
+        <form id="schedule-form" class="schedule-form">
+          <label>First day<input id="schedule-start" type="date" required></label>
+          <label>Generate at<input id="schedule-time" type="time" value="17:00" required></label>
+          <label>Timezone<select id="schedule-zone"><option value="America/New_York">US Eastern</option><option value="America/Chicago">US Central</option><option value="America/Denver">US Mountain</option><option value="America/Los_Angeles">US Pacific</option><option value="Asia/Kolkata">India</option><option value="UTC">UTC</option></select></label>
+          <label class="check-label"><input id="schedule-enabled" type="checkbox"> Daily generation on</label>
+          <button class="primary" type="submit" id="save-schedule" disabled>Save schedule</button>
+        </form>
+        <p id="schedule-message" class="notice" role="status"></p>
+        <p class="muted">One topic each day, in the order below. Saving includes your current script edits. This local server must stay running and your computer must be awake. The browser can be closed. Past days are skipped after downtime, and today's overdue job runs once. Each job creates a review draft. Publishing is manual.</p>
+        <div class="table-scroll"><table class="schedule-table"><thead><tr><th>Day</th><th>Topic</th><th>Generation time</th><th>Your local time</th><th>Output</th></tr></thead><tbody id="schedule-rows"></tbody></table></div>
+      </section>
+      <section class="job-history"><div class="section-head"><h2>Generation history</h2><button class="secondary" id="refresh-jobs">Refresh</button></div><div id="job-history"><p class="muted">Generated videos will be saved here.</p></div></section>
+    </section>
+    <section id="social" class="tab-panel hidden">
+      <div class="section-head"><div><div class="eyebrow">ACCOUNT CONNECTIONS</div><h2>Facebook, Instagram &amp; YouTube</h2></div></div>
+      <p>Connect accounts and verify their identity here. Videos remain available for your review before you publish them.</p>
+      <p><a class="secondary" href="./branding/">Open three-platform profile kit →</a></p>
+      <div id="social-cards" class="social-cards"></div>
+      <p id="social-message" class="notice" role="status" aria-live="polite"></p>
+      <div class="box"><h3>Account setup</h3>
+        <p class="muted">Existing YouTube credentials are detected from the local environment. App secrets and tokens entered here are stored only on this computer, outside browser storage. Leave fields blank to keep existing values.</p>
+        <form id="social-config" class="social-config">
+          <label>Google OAuth client ID<input name="YOUTUBE_CLIENT_ID" autocomplete="off"></label>
+          <label>Google OAuth client secret<input name="YOUTUBE_CLIENT_SECRET" type="password" autocomplete="off"></label>
+          <label>Meta app ID<input name="META_APP_ID" autocomplete="off"></label>
+          <label>Meta app secret<input name="META_APP_SECRET" type="password" autocomplete="off"></label>
+          <button class="primary" type="submit">Save app setup</button>
+        </form>
+        <div id="social-callbacks" class="muted"></div>
+        <details><summary>Connect Meta using an existing access token</summary>
+          <p class="muted">Use a token for your own app with pages_show_list, pages_read_engagement and instagram_basic permissions. This connects Facebook Pages and their linked Instagram professional accounts.</p>
+          <label>Meta access token<input id="meta-access-token" type="password" autocomplete="off"></label>
+          <button class="secondary" id="connect-meta-token">Verify and connect Meta</button>
+        </details>
+        <p class="muted"><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google app setup ↗</a> · <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta app setup ↗</a></p>
+        <p class="muted">This version connects and verifies accounts. Uploading, publishing and automatic platform analytics are pending. No social post is sent by a render or schedule.</p>
+      </div>
+    </section>
+    <section id="planner" class="tab-panel hidden">
+      <div class="section-head"><div><div class="eyebrow">WEEK 01</div><h2>Daily content plan</h2></div><button id="new-idea" class="secondary">+ Add topic</button></div>
+      <div id="days" class="days"></div>
+      <form id="idea-form" class="box hidden">
+        <h3>Add a topic</h3>
+        <label>Topic title<input name="title" required maxlength="70"></label>
+        <label>Category<select name="category"><option>Small spaces</option><option>Smart home</option><option>Desk setups</option><option>Budget upgrades</option><option>Home routines</option></select></label>
+        <label>English script<textarea name="script" required rows="4"></textarea></label>
+        <label>Image prompt<textarea name="visualPrompt" required rows="2"></textarea></label>
+        <label>Products, separated by commas<input name="products"></label>
+        <button class="primary" type="submit">Save topic</button>
+        <button class="secondary" type="button" id="cancel-idea">Cancel</button>
+      </form>
+      <div id="editor" class="editor"></div>
+    </section>
+    <section id="analytics" class="tab-panel hidden">
+      <div class="section-head"><div><div class="eyebrow">CAMPAIGN MEASUREMENT</div><h2>US view tracker</h2></div></div>
+      <div class="box">
+        <p>Goal is 100 combined US views over seven days. Enter views filtered to the United States from each platform's analytics. Counts are views, not unique people.</p>
+        <label>Campaign start date<input id="start-date" type="date"></label>
+        <div id="metric-summary"></div>
+        <form id="metric-form" class="metric-form">
+          <label>Date<input name="date" type="date" required></label>
+          <label>Platform<select name="platform"><option>YouTube</option><option>Instagram</option></select></label>
+          <label>US views that day<input name="views" type="number" min="0" step="1" required></label>
+          <button class="primary" type="submit">Save entry</button>
+        </form>
+        <p class="muted">Saving the same date and platform replaces the previous count. Data stays in this browser.</p>
+        <div id="metric-rows"></div>
+      </div>
+    </section>
+    <section id="workflow" class="tab-panel hidden">
+      <div class="section-head"><div><div class="eyebrow">PRODUCTION GUIDE</div><h2>From idea to review</h2></div></div>
+      <div class="box guide">
+        <ol>
+          <li><strong>Choose a topic.</strong> Review the English script and the visual concept. Use US measurements and avoid unverified product claims.</li>
+          <li><strong>Generate actions.</strong> Open Generate videos and choose one of the seven original topics. Its 3D scene moves objects in time with the script. Upload matching footage for custom demonstrations, or choose Concept draft for artwork with camera movement.</li>
+          <li><strong>Create speech.</strong> Generate video synthesizes a new English female voice track. You can also upload a recording you have permission to use.</li>
+          <li><strong>Export and review.</strong> Follow the job progress, watch the generated MP4 and download the script, captions and sources. Review the content before publishing.</li>
+          <li><strong>Attach products.</strong> Add approved affiliate links in the product shelf. Disclose commissions clearly in the video and caption.</li>
+          <li><strong>Measure.</strong> After publishing yourself, enter daily US views from platform analytics in the tracker.</li>
+        </ol>
+        <p>For week one, aim for about 15 US views per day across both platforms. Post during a consistent US time window, then compare retention and US audience share. Share useful clips in relevant communities where promotion is allowed.</p>
+        <p>AI images show design concepts. Verify actual product dimensions and demonstrate products honestly. The studio does not publish or collect platform analytics automatically.</p>
+        <p><a href="https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers" target="_blank" rel="noopener">FTC disclosure guidance ↗</a> · <a href="https://support.google.com/youtube/answer/1311392" target="_blank" rel="noopener">YouTube monetization policies ↗</a></p>
+      </div>
+    </section>
+  </main>
+  <footer>Smart Living Studio · Local planning workspace · No automatic publishing</footer>
+  <script src="./studio.js" defer></script>
+  <script src="./production.js" defer></script>
+  <script src="./full-film.js" defer></script>
+  <script src="./social.js" defer></script>
+</body>
+</html>

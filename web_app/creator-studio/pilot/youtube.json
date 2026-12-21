@@ -1,0 +1,18 @@
+{
+  "platform": "youtube", "brand": "Smart Living Studio", "accent": "#b9e69c", "voice": "auto", "tone": "conversational",
+  "title": "3 small kitchen reset moves you can try today",
+  "postCaption": "Try three small kitchen reset moves: clear loose items, group everyday supplies, and keep sink tools in one easy-to-clean spot. Use what you already have and check what fits your countertop. Synthetic narration, AI-generated opening and licensed video footage by Ron Lach on Pexels. #HomeOrganization #SmallKitchen #SmartLiving #Shorts",
+  "assets": {
+    "opening": {"file": "ai-opening.mp4", "type": "ai", "author": "Smart Living Studio, Google Flow Veo 3.1 Lite", "source": "https://flow.google.com/project/f66900dd-0ad6-459c-800f-de68a09b4211", "license": "Original generated project footage using free Google Flow credits; original provider watermark retained."},
+    "counter": {"file": "counter.mp4", "type": "licensed", "author": "Ron Lach", "source": "https://www.pexels.com/video/a-person-organizing-a-kitchen-counter-10568459/", "license": "https://www.pexels.com/license/"},
+    "sink": {"file": "sink.mp4", "type": "licensed", "author": "Ron Lach", "source": "https://www.pexels.com/video/a-person-arranging-items-in-a-kitchen-sink-organizer-10573366/", "license": "https://www.pexels.com/license/"}
+  },
+  "shots": [
+    {"name": "Clear the loose items", "text": "A small kitchen can feel crowded fast. Start by taking loose containers out of the cupboard and onto the counter.", "action": "Realistic generated woman removes kitchen containers", "asset": "opening", "sourceStart": 0, "sourceEnd": 7.7, "seconds": 7.5},
+    {"name": "Group the everyday items", "text": "If you already have a basket, use it to group the everyday dry goods you reach for most often.", "action": "Hands place a wire basket and lidded jar on a kitchen counter", "asset": "counter", "sourceStart": 2, "sourceEnd": 14, "seconds": 8},
+    {"name": "Make each item easy to find", "text": "Keep food in suitable closed containers. Place small packets or cloth bags beside the jars so they stay together.", "action": "Hands put a cloth bag next to a glass jar in the basket", "asset": "counter", "sourceStart": 14, "sourceEnd": 24, "seconds": 8},
+    {"name": "Leave room to work", "text": "Slide the basket back to create a clear area for preparing food. Keep the things you use within reach.", "action": "Hands move the basket into position near the backsplash", "asset": "counter", "sourceStart": 24, "sourceEnd": 32, "seconds": 7.5},
+    {"name": "Reset the sink area", "text": "Give the sink supplies their own spot too. Take out the soap and brush when you need them, and keep the caddy easy to clean.", "action": "Hands remove soap dispenser and brush from a divided tray", "asset": "sink", "sourceStart": 0, "sourceEnd": 12, "seconds": 9},
+    {"name": "Use what you have", "text": "Small spaces work best when everything has a place. Save this for your next kitchen reset.", "action": "Tidily arranged sink essentials and tray", "asset": "sink", "sourceStart": 12, "sourceEnd": 17.4, "seconds": 6}
+  ]
+}

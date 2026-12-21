@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>First three videos · Creator Studio</title><link rel="stylesheet" href="../studio.css"></head>
+<body>
+<header class="topbar"><a class="brand" href="../"><span class="mark">N</span><span>Creator Studio</span></a><a class="back" href="../">← Back to generation</a></header>
+<main class="shell"><div class="eyebrow">THREE PLATFORM PILOT</div><h1>First three action videos</h1><p>English vertical films with measured narration, matching moving footage, and original editorial scripts.</p><div id="films" class="social-cards"><p>Loading finished videos…</p></div><p class="muted">Rendering uses the free local Mithi voice model and FFmpeg. The action editor also accepts licensed or AI-generated video clips. Source records identify which footage is licensed or AI-generated.</p></main>
+<script>
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const platforms = ['youtube','instagram','facebook'];
+async function showFilms() {
+  const publication = await fetch('./publication.json', {cache:'no-store'}).then(r=>r.json()).catch(()=>({}));
+  const cards = await Promise.all(platforms.map(async platform=>{
+    const plan = await fetch(`./${platform}.json`).then(r=>r.json());
+    const folder = `../generated/pilot-${platform}/`;
+    const result = await fetch(`${folder}sources.json`, {cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    const post = publication[platform];
+    return `<article class="box"><div class="eyebrow">${escapeHtml(platform.toUpperCase())}</div><h2>${escapeHtml(plan.brand)}</h2><h3>${escapeHtml(plan.title)}</h3><p class="muted">${result ? `${result.verification.duration}s · ${escapeHtml(result.voice)}` : 'Rendering or waiting for source clips'}</p>
+      ${result ? `<div class="generated-player" style="max-height:460px"><video controls playsinline preload="metadata" poster="${folder}poster.jpg" src="${folder}video.mp4"></video></div><div class="actions"><a class="primary" href="${folder}video.mp4" download>MP4</a><a class="secondary" href="${folder}script.txt" download>Script</a><a class="secondary" href="${folder}captions.srt" download>Captions</a><a class="secondary" href="${folder}sources.json" download>Sources</a></div>` : ''}
+      <p class="notice">${escapeHtml(post?.status || 'Publishing pending')}</p>${post?.url?`<a class="secondary" href="${escapeHtml(post.url)}" target="_blank" rel="noopener">Open published video ↗</a>`:''}<details class="block"><summary>Post caption and action plan</summary><p>${escapeHtml(plan.postCaption)}</p><ol>${plan.shots.map(s=>`<li>${escapeHtml(s.name)} · ${escapeHtml(s.action)}</li>`).join('')}</ol><a href="./${platform}.json" download>Download editable plan</a></details></article>`;
+  }));
+  document.querySelector('#films').innerHTML=cards.join('');
+}
+showFilms().catch(error=>{document.querySelector('#films').textContent=error.message;});
+</script>
+</body></html>

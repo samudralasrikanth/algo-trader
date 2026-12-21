@@ -1,0 +1,13 @@
+{
+  "platform": "facebook", "brand": "Smart Living Crafts", "accent": "#b9c8ff", "voice": "auto", "tone": "direct",
+  "title": "Fold a paper airplane from one sheet",
+  "postCaption": "One sheet of paper, a few simple folds, and you've made a little paper airplane. Try it with scrap paper and test it in a clear space. Save this for your next craft break. Original edit and synthetic narration; demonstration footage by Pixabay on Pexels. #PaperCraft #Origami #DIYIdeas",
+  "assets": {"plane": {"file": "paper-plane.mp4", "type": "licensed", "author": "Pixabay", "source": "https://www.pexels.com/video/making-paper-airplanes-856216/", "license": "https://www.pexels.com/license/"}},
+  "shots": [
+    {"name": "One sheet of paper", "text": "Got a spare sheet of paper? Fold it in half lengthwise to make a straight guide down the middle.", "action": "Overhead hands fold an orange rectangular sheet lengthwise", "asset": "plane", "sourceStart": 0, "sourceEnd": 4.8, "seconds": 6.5, "crop": "left-square"},
+    {"name": "Make the pointed nose", "text": "Open the sheet and fold both top corners inward. Line up the edges with the center crease and press them flat.", "action": "Hands fold the corners inward into a triangular nose", "asset": "plane", "sourceStart": 4.8, "sourceEnd": 11, "seconds": 7, "crop": "left-square"},
+    {"name": "Narrow the sides", "text": "Now bring the slanted edges toward the middle again. Take your time so the two sides look even.", "action": "Hands fold the angled edges toward the center", "asset": "plane", "sourceStart": 11, "sourceEnd": 17, "seconds": 7, "crop": "left-square"},
+    {"name": "Shape the wings", "text": "Fold the whole shape along the center line, then fold the wings down on each side. Press the creases firmly.", "action": "Hands close the shape and form its wings", "asset": "plane", "sourceStart": 17, "sourceEnd": 24, "seconds": 7.5, "crop": "left-square"},
+    {"name": "Ready to fly", "text": "Open the wings evenly. Your paper plane is ready. Try a gentle throw in a clear space!", "action": "Two completed paper airplanes on the table", "asset": "plane", "sourceStart": 24, "sourceEnd": 30, "seconds": 5.5}
+  ]
+}

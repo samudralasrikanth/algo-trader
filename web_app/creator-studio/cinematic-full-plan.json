@@ -1,0 +1,22 @@
+{
+  "title": "A calmer kitchen cabinet · 40-second film",
+  "duration": 40,
+  "fps": 24,
+  "provider": "Google Flow / Veo 3.1 Lite / free credits",
+  "projectUrl": "https://flow.google.com/project/f66900dd-0ad6-459c-800f-de68a09b4211",
+  "voice": "Mithi v1 Flash / Charvi / English / same local voice model as the approved sample",
+  "serviceCostUSD": 0,
+  "stages": [
+    {"name": "Opening", "start": 0, "end": 5, "clip": "01-empty.mp4", "sourceStart": 0, "sourceEnd": 2.6, "narration": "A crowded cabinet can make a small kitchen feel harder to use."},
+    {"name": "Clear the shelf", "start": 5, "end": 12, "clip": "01-empty.mp4", "sourceStart": 1, "sourceEnd": 5, "narration": "Start by taking the loose containers out and setting them on the counter, so you can see the space."},
+    {"name": "Group by use", "start": 12, "end": 19, "clip": "02-sort.mp4", "sourceStart": 0, "sourceEnd": 3, "narration": "Group the containers you reach for every day together, and keep the occasional items in a separate group."},
+    {"name": "Return everyday items", "start": 19, "end": 27, "clip": "02-sort.mp4", "sourceStart": 3, "sourceEnd": 8, "narration": "Place your everyday containers at the front. A small shelf riser can help use the height, if it fits."},
+    {"name": "Measure before buying", "start": 27, "end": 35, "clip": "03-measure.mp4", "sourceStart": 0, "sourceEnd": 4, "narration": "Before buying an organizer, measure the inside width of the opening and check the available shelf height and depth."},
+    {"name": "Finished cabinet", "start": 35, "end": 40, "clip": "03-measure.mp4", "sourceStart": 4, "sourceEnd": 8, "narration": "Keep everyday items within reach. Save this for your next kitchen reset."}
+  ],
+  "missingExports": [
+    {"clip": "02-sort.mp4", "assetTitle": "Woman organizing kitchen counter…", "assetUrl": "https://flow.google.com/project/f66900dd-0ad6-459c-800f-de68a09b4211/edit/47eef3d4-a96f-4409-9c46-dc10a03689ab"},
+    {"clip": "03-measure.mp4", "assetTitle": "Woman measuring kitchen cabinet …", "assetUrl": "https://flow.google.com/project/f66900dd-0ad6-459c-800f-de68a09b4211/edit/b9db6041-df58-46a1-82ad-bddc80fcec73"}
+  ],
+  "review": "Retain the original provider watermark. Review identity, hands and object continuity after the two remaining source clips are imported. Do not substitute the short preview for the requested 40-second film."
+}

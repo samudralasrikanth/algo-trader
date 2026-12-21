@@ -1,0 +1,97 @@
+{
+  "title": "Two easy ways to style a white top",
+  "platform": "instagram",
+  "voice": "Mithi v1 Flash / charvi / English / local",
+  "voiceLicense": "Apache 2.0 model license",
+  "sources": {
+    "blazer": {
+      "file": "blazer.mp4",
+      "type": "licensed",
+      "author": "Alena Darmel",
+      "source": "https://www.pexels.com/video/a-woman-putting-on-a-blazer-8992072/",
+      "license": "https://www.pexels.com/license/",
+      "sha256": "c24a38eb2a648723949d5ada1070aa2739ac9b394e9bc3c08907229d315a7050",
+      "duration": 14.0
+    },
+    "denim": {
+      "file": "denim.mp4",
+      "type": "licensed",
+      "author": "olia danilevich",
+      "source": "https://www.pexels.com/video/female-model-wearing-a-white-shirts-and-denim-jacket-4723044/",
+      "license": "https://www.pexels.com/license/",
+      "sha256": "69594d813e5c93b308679eb15c490ce83deaa1acb9bb34b86815a67b264c2a49",
+      "duration": 12.565
+    }
+  },
+  "actionTiming": [
+    {
+      "name": "Start with a white top",
+      "text": "Before buying a new outfit, try this. Start with the white top and jeans you already own. Add a neutral blazer.",
+      "action": "Woman puts on a light blazer over a white tee and jeans",
+      "asset": "blazer",
+      "sourceStart": 0,
+      "sourceEnd": 5.6,
+      "seconds": 8,
+      "start": 0.0,
+      "end": 8.0,
+      "frames": 192,
+      "naturalVoiceSeconds": 7.275,
+      "voiceTempo": 1
+    },
+    {
+      "name": "Look one: polished",
+      "text": "Adjust the lapels, smooth the front, and push the sleeves up a little if you like. It creates a relaxed, polished look.",
+      "action": "Woman adjusts blazer lapels and sleeves",
+      "asset": "blazer",
+      "sourceStart": 5.6,
+      "sourceEnd": 13.9,
+      "seconds": 8.5,
+      "start": 8.0,
+      "end": 16.5,
+      "frames": 204,
+      "naturalVoiceSeconds": 7.375,
+      "voiceTempo": 1
+    },
+    {
+      "name": "Look two: casual",
+      "text": "For a casual look, switch to a denim jacket. The white top keeps the colors simple while the jacket adds texture.",
+      "action": "Second woman turns with denim jacket and white top",
+      "asset": "denim",
+      "sourceStart": 0,
+      "sourceEnd": 6.5,
+      "seconds": 8,
+      "start": 16.5,
+      "end": 24.5,
+      "frames": 192,
+      "naturalVoiceSeconds": 6.8,
+      "voiceTempo": 1
+    },
+    {
+      "name": "Wear what you own",
+      "text": "Try the jacket open for a relaxed silhouette. Pick the look that feels like you, and save this for outfit inspiration.",
+      "action": "Woman displays open denim jacket and smiles",
+      "asset": "denim",
+      "sourceStart": 6.5,
+      "sourceEnd": 12.5,
+      "seconds": 7.5,
+      "start": 24.5,
+      "end": 32.0,
+      "frames": 180,
+      "naturalVoiceSeconds": 6.95,
+      "voiceTempo": 1
+    }
+  ],
+  "captionTiming": "Speech clip boundaries measured; phrase timings interpolated inside each line.",
+  "backgroundAudio": "None; original footage audio discarded",
+  "serviceCostUSD": 0,
+  "verification": {
+    "duration": 32.0,
+    "frames": 768,
+    "dimensions": [
+      720,
+      1280
+    ],
+    "audioDuration": 32.0,
+    "decoded": true
+  }
+}

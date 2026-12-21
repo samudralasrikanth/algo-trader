@@ -1,0 +1,58 @@
+[
+  {
+    "day": 1, "category": "Small spaces", "title": "A calmer kitchen cabinet",
+    "hook": "Does your smallest cabinet feel impossible to use?",
+    "script": "Does your smallest cabinet feel impossible to use? Start by taking everything out. Group items by how often you reach for them. Put everyday containers at the front and use a shelf riser if you have room. Before buying anything, measure the cabinet opening. Save this idea for your next kitchen reset.",
+    "shots": ["Show the crowded cabinet", "Group containers by use", "Reveal the organized shelf"],
+    "products": ["Stackable food containers", "Adjustable shelf riser"],
+    "visualPrompt": "Vertical editorial photograph of a compact American rental kitchen cabinet with neutral stackable containers, warm daylight, realistic modest home, no text or logos."
+  },
+  {
+    "day": 2, "category": "Desk setups", "title": "A compact desk reset",
+    "hook": "A small desk can still feel organized.",
+    "script": "A small desk can still feel organized. Clear the surface first, then choose one place for your laptop and one for daily accessories. Consider a monitor stand if it fits your setup. Route charging cables along the back edge. Measure your desk before choosing accessories, and save this setup for later.",
+    "shots": ["Start with the desk surface", "Arrange the stand and accessories", "Show the tidy finished desk"],
+    "products": ["Monitor stand", "Desk lamp", "Cable clips"],
+    "visualPrompt": "Vertical editorial photograph of a compact US home office desk, tidy cables, monitor stand and warm wood desk lamp, realistic daylight, no text or logos."
+  },
+  {
+    "day": 3, "category": "Smart home", "title": "Cozy lighting after sunset",
+    "hook": "Try layering your bedroom lighting.",
+    "script": "Try layering your bedroom lighting. Start with a task lamp near the bed, then add a softer light across the room. If you use smart bulbs, check that they fit your fixture and work with your preferred control system. Set a schedule you like and keep a manual switch easy to reach.",
+    "shots": ["Show the room at dusk", "Focus on the bedside lamp", "Reveal the warm lighting layers"],
+    "products": ["Dimmable bedside lamp", "Compatible smart bulbs"],
+    "visualPrompt": "Vertical realistic editorial photo of a cozy small US rental bedroom at dusk with a warm bedside lamp and subtle ambient lighting, no text or logos."
+  },
+  {
+    "day": 4, "category": "Budget upgrades", "title": "Rental bathroom storage",
+    "hook": "Short on bathroom counter space?",
+    "script": "Short on bathroom counter space? Sort toiletries into daily and occasional use. A removable caddy can hold the daily items near the sink. Keep backups in a separate basket. Check the surface and weight limits before using adhesive storage, and follow your lease rules. Save this for your next bathroom reset.",
+    "shots": ["Frame the bathroom counter", "Arrange daily items in a caddy", "Show the clear counter"],
+    "products": ["Removable bathroom caddy", "Storage baskets"],
+    "visualPrompt": "Vertical realistic editorial photo of a small American rental bathroom with neatly arranged toiletries and removable caddies, bright daylight, neutral tile, no text or logos."
+  },
+  {
+    "day": 5, "category": "Desk setups", "title": "Hide the cable clutter",
+    "hook": "Start your desk cleanup underneath.",
+    "script": "Start your desk cleanup underneath. Unplug devices safely, then trace each cable to its destination. Use reusable straps to group loose cables without pulling them tight. Leave enough slack for the desk to move. A cable tray may help if your desk supports it. Keep power strips accessible.",
+    "shots": ["Show loose cables", "Group the cables with straps", "Reveal the organized underside"],
+    "products": ["Reusable cable straps", "Under desk cable tray"],
+    "visualPrompt": "Vertical realistic editorial close up of neatly managed computer cables under a wooden desk with reusable straps and clips, soft natural lighting, no text or logos."
+  },
+  {
+    "day": 6, "category": "Small spaces", "title": "A narrow bedside setup",
+    "hook": "No room for a bulky nightstand?",
+    "script": "No room for a bulky nightstand? Measure the gap beside your bed and leave a clear walking path. Try a narrow shelf or a small side table for the essentials. Keep charging cables away from the walkway. If you rent, check before mounting anything to the wall. Save the layout idea.",
+    "shots": ["Show the narrow bedside gap", "Introduce a compact shelf", "Reveal the finished layout"],
+    "products": ["Narrow side table", "Bedside charging stand"],
+    "visualPrompt": "Vertical realistic interior photo of a small US apartment bedroom with a narrow bedside shelf, airy morning light, modest practical furniture, no text or logos."
+  },
+  {
+    "day": 7, "category": "Home routines", "title": "The Sunday home reset",
+    "hook": "A simple Sunday reset starts here.",
+    "script": "A simple Sunday reset starts here. Pick one surface, return stray items to their usual spots, and wipe it with a cloth suitable for the material. Refill your cleaning basket and put supplies away safely. Choose one small task for next week. Save this routine if it fits your home.",
+    "shots": ["Choose a surface to reset", "Wipe and return everyday items", "Store supplies in a basket"],
+    "products": ["Reusable cleaning cloths", "Cleaning storage basket"],
+    "visualPrompt": "Vertical realistic lifestyle photograph of a tidy apartment kitchen counter with reusable cleaning cloths and a cleaning basket, warm sunlight, no text or logos."
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "platform": "instagram", "brand": "Smart Living Style", "accent": "#f4b7a2", "voice": "auto", "tone": "conversational",
+  "title": "Two easy ways to style a white top",
+  "postCaption": "A white top and a jacket you already own can give you two completely different looks. Try a neutral blazer for a polished outfit or denim for a casual day. Which one is your style? Original styling edit and AI narration; video footage by Alena Darmel and olia danilevich on Pexels. #EasyOutfits #EverydayStyle #CapsuleWardrobe #OutfitInspiration",
+  "assets": {
+    "blazer": {"file": "blazer.mp4", "type": "licensed", "author": "Alena Darmel", "source": "https://www.pexels.com/video/a-woman-putting-on-a-blazer-8992072/", "license": "https://www.pexels.com/license/"},
+    "denim": {"file": "denim.mp4", "type": "licensed", "author": "olia danilevich", "source": "https://www.pexels.com/video/female-model-wearing-a-white-shirts-and-denim-jacket-4723044/", "license": "https://www.pexels.com/license/"}
+  },
+  "shots": [
+    {"name": "Start with a white top", "text": "Before buying a new outfit, try this. Start with the white top and jeans you already own. Add a neutral blazer.", "action": "Woman puts on a light blazer over a white tee and jeans", "asset": "blazer", "sourceStart": 0, "sourceEnd": 5.6, "seconds": 8},
+    {"name": "Look one: polished", "text": "Adjust the lapels, smooth the front, and push the sleeves up a little if you like. It creates a relaxed, polished look.", "action": "Woman adjusts blazer lapels and sleeves", "asset": "blazer", "sourceStart": 5.6, "sourceEnd": 13.9, "seconds": 8.5},
+    {"name": "Look two: casual", "text": "For a casual look, switch to a denim jacket. The white top keeps the colors simple while the jacket adds texture.", "action": "Second woman turns with denim jacket and white top", "asset": "denim", "sourceStart": 0, "sourceEnd": 6.5, "seconds": 8},
+    {"name": "Wear what you own", "text": "Try the jacket open for a relaxed silhouette. Pick the look that feels like you, and save this for outfit inspiration.", "action": "Woman displays open denim jacket and smiles", "asset": "denim", "sourceStart": 6.5, "sourceEnd": 12.5, "seconds": 7.5}
+  ]
+}

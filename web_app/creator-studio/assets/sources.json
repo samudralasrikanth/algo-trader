@@ -1,0 +1,9 @@
+{
+  "artwork": "Original AI-generated concept images created with the built-in image generation tool for this project",
+  "prompts": "../plan.json",
+  "voice": "Mithi v1 Flash, Charvi, English, synthesized locally",
+  "voiceSource": "https://huggingface.co/Oomni/mithi-v1-flash",
+  "voiceLicense": "Apache-2.0 per model card",
+  "video": "Local FFmpeg renders from the corresponding artwork and voice tracks",
+  "products": "Generic suggestions only. No affiliate relationships or product testing claimed."
+}

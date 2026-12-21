@@ -3,12 +3,13 @@
   "version": "3.7.0",
   "description": "NEXUS AI Enterprise Multi-Asset Intelligence & Automated Daily Post-Market Video Report Pipeline",
   "scripts": {
+    "studio": "python3 -m nexus_video.local_studio.server",
     "report:run": "python3 auto_scheduler.py --run-daily-report",
     "report:fixture": "python3 auto_scheduler.py --run-daily-report --test-fixture",
     "report:test": "python3 -m pytest -q tests/test_daily_trade_report.py",
     "test": "pytest -q",
     "build": "node -e 'console.log(\"Web app ready in web_app/\")'",
-    "deploy:netlify": "npx -y netlify-cli deploy --dir=web_app --functions=netlify/functions --site f5474525-5305-4487-b0d8-e5b66d0566cb --prod --no-build"
+    "deploy:netlify": "python3 scripts/deploy_creator_site.py"
   },
   "keywords": [
     "trading",
@@ -24,6 +25,7 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "@netlify/blobs": "^10.7.13",
     "@netlify/functions": "^2.8.2",
     "@supabase/supabase-js": "^2.45.0"
   }

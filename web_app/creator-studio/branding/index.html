@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Smart Living · Profile kit</title><link rel="stylesheet" href="../studio.css"></head>
+<body><main class="shell"><a class="back" href="../">← Creator Studio</a><div class="eyebrow" style="margin-top:30px">THREE PLATFORM PILOT · ORIGINAL ARTWORK</div><h1>Smart Living profile kit</h1><p>Separate niches for the month-long audience test. See each profile's live account link and setup status below.</p><div id="profiles" class="social-cards"></div><div class="actions"><a class="secondary" download href="./profiles.json">Profile details</a><a class="secondary" download href="./sources.json">Artwork sources</a></div><p class="muted">$0 local artwork generation. No paid services or API keys. US is the intended audience; account country must reflect the owner's actual location.</p></main>
+<script>
+fetch('./profiles.json').then(r=>r.json()).then(data=>{
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.querySelector('#profiles').innerHTML=data.profiles.map(p=>`<article class="box">
+    <div class="eyebrow">${esc(p.platform)}</div>
+    <img src="./${p.avatar}" width="96" height="96" style="border-radius:50%;margin-top:20px" alt="${esc(p.name)} original logo">
+    <h2>${esc(p.name)}</h2><p>@${esc(p.handle)} · ${esc(p.category)}</p><p>${esc(p.niche)}</p>
+    <label>Profile description<textarea rows="9" readonly>${esc(p.bio)}</textarea></label>
+    <p class="muted">First video · ${esc(p.firstVideo)}</p>
+    <div class="actions"><a class="secondary" href="./${p.avatar}" download>Avatar PNG</a>
+      ${p.cover?`<a class="secondary" href="./${p.cover}" download>Cover PNG</a>`:''}
+      ${p.url?`<a class="primary" href="${esc(p.url)}" target="_blank" rel="noopener">Open public profile ↗</a>`:''}
+    </div>
+    ${p.cover?`<img src="./${p.cover}" style="width:100%;margin-top:20px" alt="${esc(p.name)} cover preview">`:''}
+    <p class="muted">${esc(p.status)}</p></article>`).join('');
+});
+</script></body></html>

@@ -24,6 +24,22 @@ node_modules/
 # NEXUS video studio local renders and ledger
 nexus_video/video_studio.db*
 nexus_video/episodes/*/
+web_app/creator-studio/.runtime/
+web_app/creator-studio/generated/*
+!web_app/creator-studio/generated/pilot-youtube/
+!web_app/creator-studio/generated/pilot-instagram/
+!web_app/creator-studio/generated/pilot-facebook/
+web_app/creator-studio/generated/pilot-*/*
+!web_app/creator-studio/generated/pilot-*/video.mp4
+!web_app/creator-studio/generated/pilot-*/poster.jpg
+!web_app/creator-studio/generated/pilot-*/script.txt
+!web_app/creator-studio/generated/pilot-*/captions.srt
+!web_app/creator-studio/generated/pilot-*/sources.json
+web_app/creator-studio/cinematic/raw/
+web_app/creator-studio/cinematic/full-narration/
+web_app/creator-studio/voices/
+web_app/creator-studio/videos/
+nexus_video/local_studio/outputs/
 
 # Test artifacts & caches
 test_*.png
