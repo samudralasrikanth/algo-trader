@@ -36,7 +36,7 @@ function showSchedule() {
     const job=model.jobs.find(j=>j.platform===s.platform);
     return `<article><div class="eyebrow">${esc(s.platform)}</div><h3>${esc(names[s.platform])}</h3><p class="muted">${esc(niche[s.platform])}</p><dl><dt>Prepare daily</dt><dd>${esc(s.prepare)} ET</dd><dt>Publish target</dt><dd>${esc(s.publish)} ET</dd></dl>${job?`<p class="status-pill">${esc(statusNames[job.status]||job.status)}</p><p>${esc(job.title)}</p><small>Local start: ${esc(formatLocal(job.scheduledAt))}<br>Local publish target: ${esc(formatLocal(job.publishAt))}</small>`:'<p class="muted">No production claimed yet.</p>'}</article>`;
   }).join('');
-  $('#schedule-note').textContent = `Fresh research required each day. Scheduler ${model.enabled?'enabled':'paused'}. ${local ? 'Keep the Mac awake and the local server running.' : 'The hosted monitor reads public progress; the worker and keys stay on the Mac.'}`;
+  $('#schedule-note').textContent = `Research refresh daily at 5:30 PM IST (before US production slots). Scheduler ${model.enabled?'enabled':'paused'}. ${local ? 'Keep the Mac awake and the local server running.' : 'The hosted monitor reads public progress; the worker and keys stay on the Mac.'}`;
   $('#scheduler-controls').innerHTML=local?`<button class="secondary" id="toggle-schedule">${model.enabled?'Pause schedule':'Resume schedule'}</button><button class="primary" id="queue-now">Prepare today's three videos now</button>`:'<a class="secondary" href="http://localhost:8000/creator-studio/operations/">Open local controls ↗</a>';
 }
 
