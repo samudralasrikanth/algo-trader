@@ -41,6 +41,9 @@ web_app/creator-studio/voices/
 web_app/creator-studio/videos/
 nexus_video/local_studio/outputs/
 
+# Generated media stays in object storage, never in Git history.
+nexus_video/local_studio/cinematic_assets/*.png
+
 # Test artifacts & caches
 test_*.png
 .pytest_cache/

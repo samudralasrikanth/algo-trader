@@ -1,25 +1,146 @@
 {
-  "researchDate": "2026-12-20",
+  "researchDate": "2026-12-22",
   "plans": [
-    {"topicId":"yt-counter","platform":"youtube","brand":"Smart Living Studio","accent":"#b9e69c","title":"Guests coming? Try this kitchen counter reset","tone":"conversational","voice":"auto","postCaption":"Make room for holiday cooking with three small kitchen reset moves. Use a basket you already have, move occasional items away, and keep one work area clear. Original demonstration with synthetic narration. #KitchenReset #HomeOrganization #Shorts","shots":[
-      {"name":"Start with the counter","text":"Guests coming over? Pick one crowded counter instead of trying to reset your whole kitchen before they arrive.","action":"An adult looks at a visibly cluttered small kitchen counter with a few jars and containers, then begins clearing it.","query":"person clearing clutter kitchen counter","seconds":7.5},
-      {"name":"Collect the loose items","text":"Gather the loose items in a basket. Return things you rarely use to their usual storage and keep everyday supplies nearby.","action":"Hands place several loose kitchen items into a basket, then move one container away.","query":"hands organizing kitchen items wire basket","seconds":8},
-      {"name":"Group like with like","text":"Keep similar containers and packets together. You can use the storage you already own, as long as everything stays accessible.","action":"Hands group kitchen jars and packets in a storage basket.","query":"hands grouping pantry containers in basket","seconds":8},
-      {"name":"Wipe the clear area","text":"Clear one section for preparing food, then wipe the surface using a method appropriate for your countertop material.","action":"An adult wipes an empty section of a kitchen counter with a cloth.","query":"person wiping kitchen countertop cloth","seconds":8},
-      {"name":"Enjoy the extra room","text":"Put the essentials back in one corner. You've made space for your next meal. Save this for your holiday reset.","action":"Hands shift the tidy group to one corner, revealing a clear work surface.","query":"organized kitchen counter clear workspace hands","seconds":7.5}
-    ]},
-    {"topicId":"ig-party","platform":"instagram","brand":"Smart Living Style","accent":"#f4b7a2","title":"Three holiday looks from one black base outfit","tone":"conversational","voice":"auto","postCaption":"One black base outfit, three festive styling ideas. Try the looks with pieces you already own. Which would you choose? Original edit with synthetic narration. #HolidayOutfit #EasyStyle #CapsuleWardrobe","shots":[
-      {"name":"One black base","text":"Nothing to wear to a holiday party? Start with a simple black top and trousers, and build three different looks around them.","action":"A woman stands by a mirror wearing a simple black top and black trousers, showing the base outfit.","query":"woman black top black trousers mirror outfit","seconds":8},
-      {"name":"Look one: polished","text":"Add a neutral blazer and a small bag for a polished look. Smooth the lapels and keep the base outfit simple.","action":"A woman puts a neutral blazer over black clothing and adjusts the lapels, carrying a small bag.","query":"woman black outfit putting on neutral blazer","seconds":8},
-      {"name":"Look two: statement","text":"Try a festive scarf or a bright accessory if you want a little color. Let one detail stand out against the black.","action":"A woman wearing black clothing wraps a colorful scarf around her neck and shows the outfit.","query":"woman black outfit styling colorful scarf","seconds":8},
-      {"name":"Look three: relaxed","text":"For a cozy gathering, add a soft cardigan instead. Try these with what you own, and tell me which look you'd wear.","action":"A woman slips on a soft cardigan over a black base and poses in the final outfit.","query":"woman wearing black clothing putting on cardigan mirror","seconds":8.5}
-    ]},
-    {"topicId":"fb-bow","platform":"facebook","brand":"Smart Living Crafts","accent":"#b9c8ff","title":"Out of ribbon? Make a bow from wrapping paper scraps","tone":"direct","voice":"auto","postCaption":"Save leftover wrapping paper for a handmade gift bow. Try the folds and secure the layers, then add it to your next gift. Original craft demonstration with synthetic narration. #GiftWrap #PaperCraft #DIY","shots":[
-      {"name":"Save the scraps","text":"Out of ribbon? Set aside a scrap of wrapping paper. You can turn strips of paper into a handmade gift topper.","action":"Overhead real hands flatten colorful wrapping paper scraps beside scissors and tape.","query":"hands craft leftover wrapping paper scissors tape","seconds":8},
-      {"name":"Cut the strips","text":"Cut several strips of similar width, making a few shorter ones for the center. Keep your fingers away from the scissors.","action":"Hands cut colored paper into strips of several lengths on a craft table.","query":"hands cutting colored paper strips scissors craft","seconds":8},
-      {"name":"Create the loops","text":"Bring the ends of each strip together to form a loop, and secure them with a little tape or glue.","action":"Hands shape paper strips into loops and fasten the ends.","query":"hands making paper loops for gift bow","seconds":8},
-      {"name":"Build the bow","text":"Arrange the larger loops around the center, then add the smaller loops on top. Secure the layers so they stay together.","action":"Hands assemble the paper loops in a radial arrangement and secure the layers into a bow.","query":"hands assembling handmade paper gift bow","seconds":8},
-      {"name":"Finish the present","text":"Stick the completed bow onto your wrapped gift. Save this trick for the next time you're short on ribbon.","action":"Hands place the finished handmade paper bow on a wrapped gift and reveal the result.","query":"hands attaching handmade paper bow to wrapped present","seconds":7}
-    ]}
+    {
+      "topicId": "yt-bath-tray",
+      "platform": "youtube",
+      "brand": "Smart Living Studio",
+      "accent": "#b9e69c",
+      "title": "Guests coming? Try this quick bathroom essentials reset",
+      "tone": "conversational",
+      "voice": "auto",
+      "postCaption": "Make fresh towels, hand soap and a spare roll easy to find using what you already own. Original home tip. #HomeOrganization #GuestBathroom #Shorts",
+      "shots": [
+        {
+          "name": "Clear the sink",
+          "text": "Guests coming? Start with the bathroom sink. Move personal items away and leave a little clear space.",
+          "action": "Adult moves personal toiletries from a bathroom counter to a storage shelf.",
+          "query": "person decluttering bathroom sink counter",
+          "seconds": 8
+        },
+        {
+          "name": "Fresh towels",
+          "text": "Fold a clean hand towel and set it somewhere easy to reach. A spare towel can sit nearby.",
+          "action": "Hands fold and set a clean hand towel beside the sink.",
+          "query": "person folding fresh hand towel bathroom",
+          "seconds": 8
+        },
+        {
+          "name": "Check the soap",
+          "text": "Put hand soap next to the sink, then check that the dispenser has enough for your guests.",
+          "action": "Hands place soap dispenser beside sink and press the pump.",
+          "query": "hand putting soap dispenser by sink",
+          "seconds": 8
+        },
+        {
+          "name": "Spare roll nearby",
+          "text": "Keep a spare toilet roll visible on a shelf or in a basket, so nobody has to search.",
+          "action": "Adult sets a spare toilet paper roll in a bathroom basket.",
+          "query": "person putting toilet paper rolls in basket",
+          "seconds": 8
+        },
+        {
+          "name": "Reveal",
+          "text": "That is a simple guest-ready station using things you already have. Save this reset for your next visit.",
+          "action": "Adult adjusts towels, showing the clean sink and accessible supplies.",
+          "query": "tidy guest bathroom towels soap person",
+          "seconds": 8
+        }
+      ]
+    },
+    {
+      "topicId": "ig-white-denim",
+      "platform": "instagram",
+      "brand": "Smart Living Style",
+      "accent": "#f1bfb6",
+      "title": "Winter white jeans: one easy closet outfit",
+      "tone": "conversational",
+      "voice": "auto",
+      "postCaption": "Try white jeans with a neutral knit and layers you already own. Save the outfit formula for a cold day. #WinterOutfits #WhiteJeans #AffordableStyle",
+      "shots": [
+        {
+          "name": "Start with white denim",
+          "text": "White jeans in winter? Pull your favorite pair out of the closet and try a softer neutral outfit.",
+          "action": "Adult woman takes white jeans off a rack and holds them up.",
+          "query": "woman holding white jeans closet outfit",
+          "seconds": 8
+        },
+        {
+          "name": "Choose a knit",
+          "text": "Start with a cream or beige sweater. Keep the shape comfortable, then smooth the hem over the jeans.",
+          "action": "Adult woman in white jeans puts on and adjusts a neutral knit sweater.",
+          "query": "woman white jeans beige sweater outfit",
+          "seconds": 8
+        },
+        {
+          "name": "Add an outer layer",
+          "text": "Choose a coat you already own. A neutral one brings the look together without a new purchase.",
+          "action": "Adult woman puts on camel or beige coat over white jeans and sweater.",
+          "query": "woman white jeans camel coat winter outfit",
+          "seconds": 8
+        },
+        {
+          "name": "Pick your shoes",
+          "text": "Add comfortable winter shoes you already have. Try the pair on and check the outfit in a mirror.",
+          "action": "Adult woman puts on ankle boots and turns at full-length mirror.",
+          "query": "woman putting on ankle boots mirror outfit",
+          "seconds": 8
+        },
+        {
+          "name": "Show the formula",
+          "text": "White denim, a knit, a coat and your favorite shoes. Save the formula for the next winter morning.",
+          "action": "Adult woman reveals full neutral winter outfit featuring white jeans.",
+          "query": "woman white jeans neutral winter outfit full body mirror",
+          "seconds": 8
+        }
+      ]
+    },
+    {
+      "topicId": "fb-fan-rosette",
+      "platform": "facebook",
+      "brand": "Smart Living Crafts",
+      "accent": "#f2d18a",
+      "title": "Two paper rectangles become a festive fan ornament",
+      "tone": "conversational",
+      "voice": "auto",
+      "postCaption": "Make a simple folded paper rosette from two rectangles and tape. Share with a crafty friend. #PaperCraft #DIYDecor #Upcycling",
+      "shots": [
+        {
+          "name": "Two sheets",
+          "text": "This ornament starts with two equal paper rectangles. Find some scrap paper, tape and a small piece of string.",
+          "action": "Adult hands place two identical paper rectangles, tape and string on a table.",
+          "query": "hands paper rectangles tape string craft table",
+          "seconds": 8
+        },
+        {
+          "name": "Fold",
+          "text": "Fold each rectangle back and forth in even accordion folds. Press each crease firmly with your fingers.",
+          "action": "Hands accordion-fold both sheets, showing equal pleats.",
+          "query": "hands accordion folding paper craft",
+          "seconds": 8
+        },
+        {
+          "name": "Make two fans",
+          "text": "Bend each folded strip in half. Tape the touching sides together, so each piece opens into a fan.",
+          "action": "Hands fold strips at midpoint and tape their inside edges into semicircular fans.",
+          "query": "hands folding and taping paper accordion fan",
+          "seconds": 9
+        },
+        {
+          "name": "Join the fans",
+          "text": "Put the two fans edge to edge and tape the remaining sides together to form a full circle.",
+          "action": "Hands join both fans along edges and open a circular rosette.",
+          "query": "hands joining two paper fans into paper rosette",
+          "seconds": 8
+        },
+        {
+          "name": "Hang and reveal",
+          "text": "Tape a little string loop to the back and hang it up. Share this with a craft-loving friend.",
+          "action": "Hands attach string loop to back and hang finished ornament.",
+          "query": "hands hanging handmade paper rosette ornament",
+          "seconds": 8
+        }
+      ]
+    }
   ]
 }
