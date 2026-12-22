@@ -1,0 +1,10 @@
+{
+  "topic": "A three folder desktop reset",
+  "scenes": [
+    {"heading": "Start with the desktop", "labels": ["Loose files", "A clean slate"], "narration": "Is your desktop full of loose files? Try a simple reset with three folders."},
+    {"heading": "Create three destinations", "labels": ["Inbox", "Projects", "Archive"], "narration": "Create Inbox for new items, Projects for active work, and Archive for older material."},
+    {"heading": "Sort one file at a time", "labels": ["New note to Inbox", "Draft to Projects", "Old draft to Archive"], "narration": "Move a new note into Inbox. Put an active draft in Projects, and an older draft in Archive."},
+    {"heading": "Leave a small routine", "labels": ["Check Inbox", "Move or keep"], "narration": "When you finish, open Inbox and decide where each item belongs. Keep anything uncertain there for now."},
+    {"heading": "Try it today", "labels": ["Create", "Sort", "Review"], "narration": "Start with just a few files today. Create, sort, and review whenever the desktop feels crowded again."}
+  ]
+}
