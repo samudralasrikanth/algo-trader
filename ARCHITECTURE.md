@@ -7,8 +7,9 @@ The static dashboard is `web_app/creator-studio/` and is deployed by Netlify usi
 single durable local queue, daily scheduler, narration/caption preparation, action
 footage import, FFmpeg assembly, verification, approval, and publication adapters.
 
-State remains stored as private JSON under `web_app/creator-studio/.runtime/` for
-compatibility. The active `creator-studio` Supabase project now has isolated
+State remains stored as private JSON under `web_app/creator-studio/.runtime/` as
+the local worker ledger and compatibility fallback. When persistence is enabled,
+the active `creator-studio` Supabase project has isolated
 `creator_*` tables with RLS for owners, series, destinations, projects, versions,
 assets, jobs, approvals, worker runs, and worker tokens. Set
 `CREATOR_STUDIO_PERSISTENCE=1` and `CREATOR_OWNER_ID` in the Mac worker environment
@@ -20,7 +21,7 @@ the local dashboard. API reads and mutations require that cookie or the owner to
 header. The hosted operations page receives a sanitized status snapshot through the
 Netlify function `netlify/functions/creator_status.mjs`.
 
-## Planned cloud boundary
+## Current cloud boundary and deferred media boundary
 
 GitHub is the source of truth. Netlify hosts the dashboard and lightweight HTTP
 functions. A managed database will store projects, series, destinations, jobs,
@@ -56,6 +57,10 @@ renderer now accepts an injected narrator and records its real provider identity
 
 The loopback API is `/api/studio/generation` with config, queue and resume POST
 routes. The UI is `/creator-studio/generation/`, linked from the operations page.
-Existing legacy queues and publication adapters remain separate. The new generator
-stops at one account-specific unapproved release. See `docs/DAILY_GENERATION.md`
-for provider setup, budget assumptions, recovery and deployment limits.
+The local JSON queue is a worker projection; every generation event is mirrored
+through `CreatorPersistence` into the existing shared series/destination/project/
+asset/job/approval tables when enabled. Existing legacy publication adapters
+remain separate. The generator stops at one account-specific unapproved release.
+Media records explicitly use `mac_only` until object storage is configured. See
+`docs/DAILY_GENERATION.md` for provider setup, budget assumptions, recovery and
+deployment limits.

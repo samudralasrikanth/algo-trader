@@ -41,6 +41,18 @@ This increment does not upload MP4, WAV, SRT, or source media. Those assets rema
 explicitly `mac_only` until private object storage and signed browser downloads are
 implemented.
 
+Owner versus worker credentials:
+
+- Owner: `CREATOR_OWNER_ID` identifies the Supabase Auth user. The local browser
+  uses the HttpOnly `creator_owner` cookie; `CREATOR_STUDIO_OWNER_TOKEN` may be
+  supplied for local API automation. If omitted, the server creates
+  `.runtime/owner-token` with mode 0600.
+- Worker: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and
+  `CREATOR_STUDIO_PERSISTENCE=1` enable the Mac worker mirror. The worker identity
+  is generated in `.runtime/worker-id` and `.runtime/worker-token`, registered as
+  a scoped `creator_worker_tokens` record, and is not an environment variable.
+  Never copy either file into Git or browser storage.
+
 ## Import existing local records
 
 Use the explicit importer from the repository root. It validates the local ledger

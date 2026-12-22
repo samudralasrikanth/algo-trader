@@ -108,6 +108,36 @@ class DailyGenerationTests(unittest.TestCase):
         self.g.configure(c)
         self.assertEqual(self.g.tick(early + timedelta(days=1)), [])
 
+    def test_generation_uses_shared_series_destination_job_and_lease_adapter(self):
+        class RecordingPersistence:
+            worker_id = 'test-worker'
+            def __init__(self):
+                self.jobs, self.events, self.claims, self.heartbeats = [], [], [], []
+            def ensure_worker_record(self, owner_id):
+                self.owner_id = owner_id
+            def upsert_generation_job(self, job, owner_id):
+                self.jobs.append(deepcopy(job))
+            def worker_event(self, job, event, status, owner_id, details):
+                self.events.append((job['id'], event, status))
+            def claim(self, job, owner_id):
+                self.claims.append(job['id'])
+                return True
+            def heartbeat(self, job, owner_id):
+                self.heartbeats.append(job['id'])
+        persistence = RecordingPersistence()
+        g = Generation(self.root / 'shared-runtime', self.root / 'shared-output', start_worker=False,
+                       persistence=persistence)
+        g.configure(self.config)
+        ids = g.tick(self.now)
+        self.assertEqual(len(ids), 1)
+        job = next(j for j in persistence.jobs if j['id'] == ids[0])
+        self.assertEqual(job['series']['destinations'][0]['accountId'], 'UC-channel-a')
+        self.assertTrue(job['seriesId'] and job['projectId'] and job['versionId'])
+        g.produce(ids[0])
+        self.assertEqual(persistence.claims, ids)
+        self.assertTrue(persistence.heartbeats)
+        self.assertTrue(any(event[1] == 'held' for event in persistence.events))
+
     def test_concurrent_queue_claims_one_slot(self):
         with ThreadPoolExecutor(max_workers=5) as pool:
             results = list(pool.map(lambda _: self.queue(), range(10)))

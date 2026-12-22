@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from . import action_video
 from .generation_providers import ProviderError, Runway, draft_fiction
+from .persistence import CreatorPersistence, deterministic_id, setting as persistence_setting, material_hash
 from .pipeline import json_write
 from .studio_production import STUDIO, voice_setup
 
@@ -139,13 +140,16 @@ def validate_config(value):
 
 
 class Generation:
-    def __init__(self, runtime=None, outputs=None, start_worker=True, provider_factory=Runway):
+    def __init__(self, runtime=None, outputs=None, start_worker=True, provider_factory=Runway, persistence=None):
         self.runtime = Path(runtime or STUDIO / '.runtime')
         self.outputs = Path(outputs or STUDIO / 'generated')
         self.path = self.runtime / 'generation.json'
         self.lock = threading.RLock()
         self.stop = threading.Event()
         self.provider_factory = provider_factory
+        self.persistence = persistence or CreatorPersistence(self.runtime)
+        self.owner_id = persistence_setting("CREATOR_OWNER_ID") or None
+        self.persistence.ensure_worker_record(self.owner_id)
         self.executor = ThreadPoolExecutor(max_workers=1) if start_worker else None
         self.state = json.loads(self.path.read_text()) if self.path.exists() else {
             'config': {'enabled': False, 'allowPaid': False, 'monthlyLimitPaise': 200000,
@@ -203,6 +207,9 @@ class Generation:
                 job['status'] = status
             job['events'].append({'at': now_iso(), 'stage': stage, 'message': message})
             self.save()
+            self.persistence.upsert_generation_job(job, self.owner_id)
+            self.persistence.worker_event(job, stage, job.get('status'), self.owner_id, {'message': message})
+            self.persistence.heartbeat(job, self.owner_id)
 
     def tick(self, now=None, series_id=None):
         now = now or datetime.now(timezone.utc)
@@ -235,10 +242,15 @@ class Generation:
                 job = {'id': jid, 'date': day, 'series': deepcopy(s), 'plan': deepcopy(plan),
                     'status': 'blocked' if blocked else 'queued', 'stage': 'queue', 'message': blocked or 'Waiting for generation worker.',
                     'createdAt': now_iso(), 'budgetMonth': month, 'reservationPaise': 0, 'charges': {},
-                    'providerTasks': {}, 'events': [], 'attempts': 0, 'creditPaise': config['creditPaise']}
+                    'providerTasks': {}, 'events': [], 'attempts': 0, 'creditPaise': config['creditPaise'],
+                    'seriesId': deterministic_id(f"series:{s['id']}"),
+                    'projectId': deterministic_id(f"generation-project:{jid}"),
+                    'versionId': deterministic_id(f"generation-version:{jid}:1"),
+                    'leaseOwner': None, 'leaseUntil': None, 'approval': None}
                 if plan:
                     job['scriptHash'] = self.script_hash(plan)
                 self.state['jobs'].append(job)
+                self.persistence.upsert_generation_job(job, self.owner_id)
                 created.append(jid)
             self.save()
         if self.executor:
@@ -295,7 +307,11 @@ class Generation:
             job = self._find(job_id)
             if job['status'] not in ('queued', 'interrupted', 'blocked', 'failed'):
                 return
+            if not self.persistence.claim(job, self.owner_id):
+                self.event(job, 'lease', 'Another worker owns this production lease.', 'blocked')
+                return
             job.update(status='running', attempts=job['attempts'] + 1)
+            job['leaseOwner'] = self.persistence.worker_id
             self.save()
         try:
             self.check_enabled(job)
@@ -356,6 +372,8 @@ class Generation:
             self.event(job, 'render', 'Assembling motion, narration and captions into one original.')
             action_video.render(plan, media, folder, reuse_voice=True, progress=progress)
             manifest = json.loads((folder / 'sources.json').read_text())
+            job['versionHash'] = material_hash({'script': '\n'.join(s['text'] for s in plan['shots']),
+                'scenes': plan['shots'], 'title': plan['title']})
             manifest.update(fiction=plan['fiction'], researchSources=plan.get('sources', []),
                 serviceCostUSD=None, costBasis='Estimated commitments; provider invoice not reconciled',
                 reservedPaise=job['reservationPaise'], estimatedChargesPaise=sum(job['charges'].values()),

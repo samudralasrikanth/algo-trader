@@ -17,7 +17,8 @@ while keeping source code in GitHub and the dashboard on Netlify.
   `docs/PRODUCT_REQUIREMENTS.md`, and `docs/OPERATIONS.md`.
 - macOS worker installer fixed to use `/usr/bin/python3` rather than Xcode's
   embedded interpreter.
-- Creator Studio test suite passes 11/11 tests.
+- Creator Studio test suite passes 37 tests with one expected skip because the
+  local FFmpeg Flite fixture is unavailable in this environment.
 - Applied the isolated `creator_*` schema to the active `creator-studio` Supabase
   project with row-level security enabled on every table.
 - Added a server-side persistence adapter with a scoped Mac worker identity and
@@ -25,12 +26,19 @@ while keeping source code in GitHub and the dashboard on Netlify.
 - Local API reads and mutations now require a loopback owner cookie or owner token.
 - Approval records include a material version hash and are invalidated by action
   footage edits.
+- The daily channel generator mirrors each account-specific series, destination,
+  project/version, asset, job, approval and worker event into the existing
+  `creator_*` schema. It reuses the existing claim/heartbeat lease adapter and
+  does not create a second remote queue.
 
 ## Verified locally
 
 `GET http://127.0.0.1:8000/api/studio/pipeline` returned a live sanitized pipeline
 snapshot while the worker was running after local authentication bootstrap. The
-Creator Studio test suite now passes 14/14 tests.
+Creator Studio test suite now passes 37 tests with one expected skip. The local
+generation API returned `401` without the owner credential and `200` with the
+bootstrapped owner cookie. The generation page and JavaScript assets returned
+`200`.
 An unauthenticated API request returned `401`; loading the local dashboard first
 set the owner cookie and the same request returned `200`. The worker is currently
 running manually on port 8000.
@@ -38,8 +46,9 @@ running manually on port 8000.
 ## Known limitations
 
 - The Mac must be awake for unattended generation.
-- Hosted status is a sanitized monitor; private owner authentication for hosted
-  production operations still needs to be wired to the existing owner auth choice.
+- Hosted status is a sanitized monitor; generation controls remain on the
+  authenticated Mac worker until hosted owner-authenticated operations are
+  deployed.
 - Social API credentials and publication permissions have not been live-verified in
   this session.
 - The current queue may wait for imported action footage; it does not invent a
@@ -53,7 +62,7 @@ running manually on port 8000.
   denies imports from the workspace. Use `npm run studio` manually for now; this
   is an environment limitation, not a change to the renderer or queue.
 
-## Next implementation step
+## Required setup before remote mirroring
 
 Create the owner account in the `creator-studio` Supabase project, insert its owner
 row, set `CREATOR_STUDIO_PERSISTENCE=1`, and run an explicit local import of the
@@ -62,14 +71,15 @@ renderer during migration.
 
 ## Daily channel generation increment
 
-The new local generation workspace is available at `/creator-studio/generation/`.
+The generation workspace is available at `/creator-studio/generation/` on the
+local worker. The UI/API uses the existing owner authentication.
 Each configured series owns exactly one platform account, its own script backlog,
 schedule, narration choice, budget reservation, production job, and review-only
 release. The generator does not cross-post or reuse prepared narration across
 channels. Existing legacy queues and publication adapters remain separate.
 
 Run `python3 -m unittest discover -s tests -p 'test_creator*.py' -v` to execute the
-36 Creator Studio tests. The suite passed with one expected skip because the local
+37 Creator Studio tests. The suite passed with one expected skip because the local
 FFmpeg Flite fixture is unavailable in this environment. JavaScript syntax checks
 also pass. Tests cover channel isolation, schedule claims, restart recovery,
 budgets, paid-off mode, unknown provider-task reconciliation, API access control,
@@ -80,3 +90,10 @@ actual destination account IDs, provider terms, and live publication permissions
 remain operator configuration. The new queue stops at `awaiting_review`; it does
 not upload or publish. See `docs/DAILY_GENERATION.md` for cost assumptions and
 recovery behavior.
+
+Worker credentials are generated as mode-0600 files at the runtime path
+(`worker-id` and `worker-token`) and are registered against the owner when
+Supabase mirroring is enabled. They are not environment variables and are never
+committed. The browser owner credential is the existing `CREATOR_STUDIO_OWNER_TOKEN`
+(or the generated mode-0600 `owner-token` file); `CREATOR_OWNER_ID` is the
+Supabase Auth UUID, not a secret.

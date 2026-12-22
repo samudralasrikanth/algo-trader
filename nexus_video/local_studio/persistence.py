@@ -127,6 +127,70 @@ class CreatorPersistence:
             "lease_expires_at": job.get("leaseUntil"), "output_metadata": job.get("files", {}),
             "last_error": job.get("internalError") or job.get("error")})
 
+    def upsert_generation_job(self, job: dict[str, Any], owner_id: str | None = None) -> None:
+        """Persist an account-specific generation job using the shared schema."""
+        if not self.enabled:
+            return
+        owner_id = owner_id or setting("CREATOR_OWNER_ID")
+        if not owner_id:
+            return
+        series = job.get("series") or {}
+        series_key = series.get("id") or job.get("seriesId") or "general"
+        series_id = job.get("seriesId") or deterministic_id(f"series:{series_key}")
+        project_id = job.get("projectId") or deterministic_id(f"generation-project:{job.get('id')}")
+        version_id = job.get("versionId") or deterministic_id(f"generation-version:{job.get('id')}:1")
+        destination = (series.get("destinations") or [{}])[0]
+        plan = job.get("plan") or {}
+        scenes = plan.get("shots") or []
+        script = "\n".join(str(scene.get("text", "")) for scene in scenes)
+        version_hash = material_hash({"script": script, "scenes": scenes, "title": plan.get("title")})
+        self._upsert("creator_series", {"id": series_id, "owner_id": owner_id,
+            "name": series.get("name", "Creator Studio"), "niche": series.get("niche", ""),
+            "language": "en-US", "audience_region": "US", "format": "vertical_short",
+            "duration_seconds": sum(int(scene.get("seconds", 10)) for scene in scenes) or 30,
+            "voice_profile": {"narration": series.get("narration", "local"), "providerVoice": series.get("providerVoice", "")},
+            "visual_style": series.get("visualStyle", ""), "research_sources": plan.get("sources", []),
+            "daily_frequency": 1, "timezone": series.get("timezone", "Asia/Kolkata"),
+            "automation_mode": "review", "is_active": bool(series.get("enabled", False))})
+        if destination.get("platform") and destination.get("accountId"):
+            self._upsert("creator_destinations", {"id": deterministic_id(f"destination:{destination['platform']}:{destination['accountId']}"),
+                "owner_id": owner_id, "series_id": series_id, "platform": destination["platform"],
+                "account_id": destination["accountId"], "account_name": destination.get("label", ""),
+                "permissions": {}, "timezone": series.get("timezone", "America/New_York"),
+                "publish_schedule": {"generationTime": series.get("generationTime", "09:00")},
+                "automation_mode": "review", "connection_status": "unverified"},
+                "owner_id,platform,account_id")
+        self._upsert("creator_projects", {"id": project_id, "owner_id": owner_id, "series_id": series_id,
+            "title": plan.get("title") or series.get("name", "Creator Studio original"),
+            "status": "ready" if job.get("status") == "ready" else "in_production", "current_version_id": version_id})
+        self._upsert("creator_project_versions", {"id": version_id, "owner_id": owner_id, "project_id": project_id,
+            "version_number": 1, "script": script, "scenes": scenes,
+            "metadata": {"localGenerationJobId": job.get("id"), "fiction": bool(plan.get("fiction"))},
+            "material_hash": job.get("versionHash") or version_hash}, "project_id,version_number")
+        for key, asset in (plan.get("assets") or {}).items():
+            self._upsert("creator_assets", {"id": deterministic_id(f"asset:{job.get('id')}:{key}"), "owner_id": owner_id,
+                "project_id": project_id, "version_id": version_id, "asset_kind": key,
+                "availability": "browser_preview" if job.get("status") == "ready" else "mac_only",
+                "local_path": asset.get("file"), "storage_path": None, "public_url": None,
+                "rights": {"source": asset.get("source", ""), "license": asset.get("license", ""), "type": asset.get("type", "")},
+                "metadata": {"providerTaskId": asset.get("providerTaskId")}})
+        status = job.get("status", "queued")
+        status = {"running": "rendering", "blocked": "failed", "failed": "failed"}.get(status, status)
+        self._upsert("creator_jobs", {"id": deterministic_id(f"job:{job.get('id')}"), "owner_id": owner_id,
+            "series_id": series_id, "project_id": project_id, "version_id": version_id,
+            "platform": destination.get("platform"), "status": status,
+            "attempts": int(job.get("attempts", 0)), "lease_owner": job.get("leaseOwner"),
+            "lease_expires_at": job.get("leaseUntil"), "output_metadata": job.get("files", {}),
+            "last_error": job.get("message") if status == "failed" else None})
+        if destination.get("platform"):
+            approval_status = "approved" if (job.get("approval") or {}).get("status") == "approved" else "pending"
+            self._upsert("creator_approvals", {"id": deterministic_id(f"approval:{job.get('id')}:{job.get('versionHash') or version_hash}"),
+                "owner_id": owner_id, "job_id": deterministic_id(f"job:{job.get('id')}"), "version_id": version_id,
+                "material_hash": job.get("versionHash") or version_hash,
+                "metadata": {"title": plan.get("title", ""), "caption": plan.get("postCaption", "")},
+                "destinations": [destination], "schedule": {"date": job.get("date"), "generationTime": series.get("generationTime")},
+                "status": approval_status, "approved_at": (job.get("approval") or {}).get("approvedAt")})
+
     def worker_event(self, job: dict[str, Any], event: str, status: str | None = None,
                      owner_id: str | None = None, details: dict[str, Any] | None = None) -> None:
         if not self.enabled or not owner_id:

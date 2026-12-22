@@ -102,15 +102,19 @@ but respects the start date, channel pause, global pause, budget and one-slot ru
 
 The service uses the existing loopback-only server and one generation worker.
 Private state is saved atomically with mode 0600 in the ignored
-`web_app/creator-studio/.runtime/generation.json`. Media remains in the ignored
-`generated/` directory. The server reserves its port before loading state to avoid
-concurrent local server ownership. This is not a distributed queue.
+`web_app/creator-studio/.runtime/generation.json`. When
+`CREATOR_STUDIO_PERSISTENCE=1` and an owner is configured, each event is mirrored
+to the existing Supabase `creator_*` records and the existing lease
+claim/heartbeat methods are used. Without those values the same file is an
+explicit local fallback. Media remains in the ignored `generated/` directory and
+is labelled `mac_only` in the shared asset record. The server reserves its port
+before loading state to avoid concurrent local server ownership.
 
-The Mac must be awake and connected. Phone control, owner-authenticated cloud
-persistence, object storage, cloud rendering and hosted generation controls are
-not implemented by this increment. The hosted generation page disables its controls
-and explains that a local worker is required. Existing public status sync does not
-receive the new generator's private scripts or account configuration.
+The Mac must be awake and connected for rendering. Object storage, cloud rendering
+and hosted generation controls are not implemented by this increment. The hosted
+generation page disables its controls and explains that a local worker is required.
+Existing public status sync does not receive private scripts or account
+configuration.
 
 ## Verification
 
