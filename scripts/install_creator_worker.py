@@ -24,7 +24,9 @@ def main():
     # reliably resolve this repository's package under launchd. Prefer the system
     # interpreter, which is the same interpreter used by the manual worker check.
     worker_python = "/usr/bin/python3" if Path("/usr/bin/python3").is_file() else sys.executable
-    value = {"Label": LABEL, "ProgramArguments": [worker_python, "-m", "nexus_video.local_studio.server"],
+    launch_code = ("import sys; sys.path.insert(0, " + repr(str(ROOT)) + "); "
+                   "from nexus_video.local_studio.server import main; main()")
+    value = {"Label": LABEL, "ProgramArguments": [worker_python, "-c", launch_code],
              "WorkingDirectory": str(ROOT), "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 30,
              "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
                                       "PYTHONPATH": str(ROOT), "PYTHONUNBUFFERED": "1"},

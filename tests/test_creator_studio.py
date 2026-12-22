@@ -1,12 +1,13 @@
 """Exercise schedule semantics without running TTS or FFmpeg."""
 from datetime import datetime
+from email.message import Message
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from nexus_video.local_studio.server import STUDIO, Studio, owner_token_valid, validate_topic
+from nexus_video.local_studio.server import Handler, STUDIO, Studio, owner_token_valid, validate_topic
 from nexus_video.local_studio.studio_production import caption_cues, timestamp
 from nexus_video.local_studio.social import SocialAccounts
 from nexus_video.local_studio.pipeline import Pipeline, public_snapshot, check_public_url
@@ -146,6 +147,17 @@ class CreatorStudioTests(unittest.TestCase):
         self.assertEqual(persistence.worker_id, persistence.worker_id.strip())
         self.assertEqual(persistence.worker_token, persistence.worker_token.strip())
         self.assertEqual(persistence.runtime.joinpath("worker-token").stat().st_mode & 0o777, 0o600)
+
+    def test_http_project_operations_reject_missing_owner_cookie(self):
+        handler = object.__new__(Handler)
+        handler.headers = Message()
+        handler.headers["Host"] = "localhost:8000"
+        handler.headers["Origin"] = "http://localhost:8000"
+        handler.path = "/api/studio/pipeline"
+        handler.studio = self.studio
+        self.assertFalse(handler.allowed_request(require_auth=True))
+        handler.headers["Cookie"] = f"creator_owner={self.studio.owner_token}"
+        self.assertTrue(handler.allowed_request(require_auth=True))
 
     def test_material_edit_clears_approval(self):
         pipeline = Pipeline(self.studio.runtime, self.studio.outputs, start_worker=False)

@@ -46,6 +46,9 @@ Creator Studio test suite now passes 13/13 tests.
   exists in that project yet. The owner must sign in once and the resulting UUID
   must be added to `creator_owners` and `CREATOR_OWNER_ID` before remote mirroring
   is enabled.
+- The launchd service remains installed but this macOS session's launchd sandbox
+  denies imports from the workspace. Use `npm run studio` manually for now; this
+  is an environment limitation, not a change to the renderer or queue.
 
 ## Next implementation step
 

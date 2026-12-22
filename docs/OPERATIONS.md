@@ -16,6 +16,10 @@ The Mac must be awake, connected to the internet, and logged in. Closing the
 browser does not stop the worker. Sleeping or shutting down the Mac pauses local
 production.
 
+If macOS launchd reports an import or workspace-permission error, run `npm run
+studio` manually. The worker and queue are unchanged; the restriction is specific
+to the current managed macOS session.
+
 ## Persistent database mode
 
 The active `creator-studio` Supabase project now contains the isolated Creator
@@ -36,6 +40,26 @@ or unavailable, the worker uses its private local JSON ledger and reports
 This increment does not upload MP4, WAV, SRT, or source media. Those assets remain
 explicitly `mac_only` until private object storage and signed browser downloads are
 implemented.
+
+## Import existing local records
+
+Use the explicit importer from the repository root. It validates the local ledger
+and creates a dated backup without sending anything:
+
+```bash
+python3 scripts/import_creator_state.py
+```
+
+After setting the owner and persistence environment variables, run the remote
+mirror deliberately:
+
+```bash
+python3 scripts/import_creator_state.py --apply
+```
+
+The importer touches only `pipeline.json` records. It never reads `.env` values for
+upload, never uploads generated media, and aborts before remote writes if validation
+or owner configuration fails.
 
 ## Daily path
 
