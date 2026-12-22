@@ -30,7 +30,10 @@ while keeping source code in GitHub and the dashboard on Netlify.
 
 `GET http://127.0.0.1:8000/api/studio/pipeline` returned a live sanitized pipeline
 snapshot while the worker was running after local authentication bootstrap. The
-Creator Studio test suite now passes 13/13 tests.
+Creator Studio test suite now passes 14/14 tests.
+An unauthenticated API request returned `401`; loading the local dashboard first
+set the owner cookie and the same request returned `200`. The worker is currently
+running manually on port 8000.
 
 ## Known limitations
 
