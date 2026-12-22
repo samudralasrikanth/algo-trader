@@ -16,6 +16,27 @@ The Mac must be awake, connected to the internet, and logged in. Closing the
 browser does not stop the worker. Sleeping or shutting down the Mac pauses local
 production.
 
+## Persistent database mode
+
+The active `creator-studio` Supabase project now contains the isolated Creator
+Studio schema. To enable structured mirroring on the Mac, add these values to the
+ignored root `.env` or launch-service environment:
+
+```text
+CREATOR_STUDIO_PERSISTENCE=1
+CREATOR_OWNER_ID=<authenticated owner's Supabase user UUID>
+SUPABASE_URL=<project URL>
+SUPABASE_SERVICE_ROLE_KEY=<server-side key only>
+```
+
+The service key never belongs in browser code or Git. If persistence is disabled
+or unavailable, the worker uses its private local JSON ledger and reports
+`local-fallback`; it does not claim cross-device project data.
+
+This increment does not upload MP4, WAV, SRT, or source media. Those assets remain
+explicitly `mac_only` until private object storage and signed browser downloads are
+implemented.
+
 ## Daily path
 
 The worker refreshes the dated research/plan inputs, claims each due slot once,

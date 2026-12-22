@@ -7,11 +7,18 @@ The static dashboard is `web_app/creator-studio/` and is deployed by Netlify usi
 single durable local queue, daily scheduler, narration/caption preparation, action
 footage import, FFmpeg assembly, verification, approval, and publication adapters.
 
-State is currently stored as private JSON under
-`web_app/creator-studio/.runtime/`. Output sidecars and MP4 files are stored under
-the ignored generated directory. The local server binds to `127.0.0.1`; the hosted
-operations page receives a sanitized status snapshot through the Netlify function
-`netlify/functions/creator_status.mjs`.
+State remains stored as private JSON under `web_app/creator-studio/.runtime/` for
+compatibility. The active `creator-studio` Supabase project now has isolated
+`creator_*` tables with RLS for owners, series, destinations, projects, versions,
+assets, jobs, approvals, worker runs, and worker tokens. Set
+`CREATOR_STUDIO_PERSISTENCE=1` and `CREATOR_OWNER_ID` in the Mac worker environment
+to mirror structured records. This increment does not move media. Output sidecars
+and MP4s remain under the ignored generated directory and are `mac_only`.
+
+The local server binds to `127.0.0.1` and bootstraps an HttpOnly owner cookie for
+the local dashboard. API reads and mutations require that cookie or the owner token
+header. The hosted operations page receives a sanitized status snapshot through the
+Netlify function `netlify/functions/creator_status.mjs`.
 
 ## Planned cloud boundary
 
@@ -25,8 +32,10 @@ worker for the current zero-hosting-cost setup; a cloud worker can replace it la
 
 Credentials stay in local runtime files or provider secret stores and never enter
 browser storage, Git, status snapshots, or logs. Local mutation endpoints are
-loopback/origin restricted. Hosted status must remain sanitized and should be
-owner-authenticated before private production data is enabled.
+loopback/origin restricted and require the owner cookie/token. Supabase RLS limits
+browser data to an active `creator_owners` row; the Mac worker uses a private
+service key and scoped worker identity. Hosted status remains sanitized and must
+be connected to owner auth before private production data is enabled.
 
 ## State flow
 

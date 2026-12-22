@@ -1,14 +1,18 @@
 """Loopback-only Creator Studio API, durable render queue and daily scheduler."""
 import argparse
 import base64
+import hmac
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
+import secrets
 import threading
+from http.cookies import SimpleCookie
 from urllib.parse import unquote, urlparse
 import uuid
 from zoneinfo import ZoneInfo
@@ -24,6 +28,10 @@ ET = ZoneInfo("America/New_York")
 
 def utcnow():
     return datetime.now(timezone.utc).isoformat()
+
+
+def owner_token_valid(received, expected):
+    return bool(received) and hmac.compare_digest(str(received), str(expected))
 
 
 def validate_topic(value):
@@ -57,6 +65,13 @@ class Studio:
         runtime.mkdir(parents=True, exist_ok=True)
         outputs.mkdir(parents=True, exist_ok=True)
         (runtime / "uploads").mkdir(exist_ok=True)
+        self.owner_token_path = runtime / "owner-token"
+        if self.owner_token_path.exists():
+            self.owner_token = self.owner_token_path.read_text().strip()
+        else:
+            self.owner_token = os.environ.get("CREATOR_STUDIO_OWNER_TOKEN") or secrets.token_urlsafe(32)
+            self.owner_token_path.write_text(self.owner_token)
+            self.owner_token_path.chmod(0o600)
         self.lock = threading.RLock()
         self.executor = ThreadPoolExecutor(max_workers=1) if start_worker else None
         self.stop = threading.Event()
@@ -190,6 +205,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.studio = studio
         self.social = social
         self.pipeline = pipeline
+        self.bootstrap_cookie = False
         super().__init__(*args, directory=str(STUDIO.parent), **kwargs)
 
     def log_message(self, format, *args):
@@ -205,15 +221,24 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def allowed_request(self):
+    def allowed_request(self, require_auth=False):
         host = urlparse("http://" + self.headers.get("Host", "")).hostname
         origin = self.headers.get("Origin")
-        return host in ("localhost", "127.0.0.1", "::1") and (
-            not origin or origin in ("http://" + self.headers.get("Host", ""),))
+        if host not in ("localhost", "127.0.0.1", "::1") or (origin and origin not in ("http://" + self.headers.get("Host", ""),)):
+            return False
+        if not require_auth:
+            return True
+        received = self.headers.get("X-Creator-Owner-Token", "")
+        if not received:
+            cookie = SimpleCookie()
+            cookie.load(self.headers.get("Cookie", ""))
+            received = cookie.get("creator_owner").value if cookie.get("creator_owner") else ""
+        return owner_token_valid(received, self.studio.owner_token)
 
     def do_GET(self):
-        if not self.allowed_request():
-            self.send_error(403)
+        is_api = self.path.startswith("/api/")
+        if not self.allowed_request(require_auth=is_api):
+            self.send_error(401 if is_api else 403)
             return
         if self.path == "/api/studio/status":
             self.json_response(self.studio.snapshot())
@@ -250,11 +275,12 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/"):
             self.json_response({"error": "Unknown API route"}, 404)
             return
+        self.bootstrap_cookie = True
         super().do_GET()
 
     def do_POST(self):
-        if not self.allowed_request():
-            self.json_response({"error": "Use this server's local URL"}, 403)
+        if not self.allowed_request(require_auth=True):
+            self.json_response({"error": "Owner authentication required"}, 401)
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -342,6 +368,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
+        if self.bootstrap_cookie:
+            self.send_header("Set-Cookie", f"creator_owner={self.studio.owner_token}; HttpOnly; SameSite=Strict; Path=/")
         if self.path.endswith((".html", ".js", ".css")) or self.path.endswith("/"):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()

@@ -18,11 +18,19 @@ while keeping source code in GitHub and the dashboard on Netlify.
 - macOS worker installer fixed to use `/usr/bin/python3` rather than Xcode's
   embedded interpreter.
 - Creator Studio test suite passes 11/11 tests.
+- Applied the isolated `creator_*` schema to the active `creator-studio` Supabase
+  project with row-level security enabled on every table.
+- Added a server-side persistence adapter with a scoped Mac worker identity and
+  private worker token files. It is opt-in until `CREATOR_OWNER_ID` is configured.
+- Local API reads and mutations now require a loopback owner cookie or owner token.
+- Approval records include a material version hash and are invalidated by action
+  footage edits.
 
 ## Verified locally
 
 `GET http://127.0.0.1:8000/api/studio/pipeline` returned a live sanitized pipeline
-snapshot while the worker was running.
+snapshot while the worker was running after local authentication bootstrap. The
+Creator Studio test suite now passes 13/13 tests.
 
 ## Known limitations
 
@@ -34,9 +42,14 @@ snapshot while the worker was running.
 - The current queue may wait for imported action footage; it does not invent a
   matching moving shot from unrelated images.
 - Generated MP4s and runtime state remain local until object storage is configured.
+- The Supabase project currently has no owner row because no authenticated user
+  exists in that project yet. The owner must sign in once and the resulting UUID
+  must be added to `creator_owners` and `CREATOR_OWNER_ID` before remote mirroring
+  is enabled.
 
 ## Next implementation step
 
-Add persistent owner-authenticated storage for series, destinations, jobs,
-approvals, assets, costs, and performance snapshots, then migrate the local JSON
-state with a verified backup. Keep the Mac worker as the renderer during migration.
+Create the owner account in the `creator-studio` Supabase project, insert its owner
+row, set `CREATOR_STUDIO_PERSISTENCE=1`, and run an explicit local import of the
+existing JSON records. Keep a dated local backup and keep the Mac worker as the
+renderer during migration.

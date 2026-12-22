@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 from . import action_video
+from .persistence import CreatorPersistence, material_hash, setting as persistence_setting
 from .studio_production import STUDIO, probe, run
 
 ET = ZoneInfo("America/New_York")
@@ -72,6 +73,8 @@ class Pipeline:
         self.stop = threading.Event()
         self.executor = ThreadPoolExecutor(max_workers=1) if start_worker else None
         self.social = social
+        self.persistence = CreatorPersistence(self.runtime)
+        self.owner_id = persistence_setting("CREATOR_OWNER_ID") or None
         self.last_publication_check = None
         self.state = json.loads(self.path.read_text()) if self.path.exists() else {"enabled": True, "jobs": []}
         self.sync_signature = None
@@ -100,6 +103,10 @@ class Pipeline:
             job.update(values)
             self._event(job, stage, message)
             self.save()
+            self.persistence.upsert_job(job, self.owner_id)
+            self.persistence.worker_event(job, stage, job.get("status"), self.owner_id,
+                                          {"message": message})
+            self.persistence.heartbeat(job, self.owner_id)
 
     def credentials(self):
         return json.loads(self.creds_path.read_text()) if self.creds_path.exists() else {}
@@ -142,6 +149,12 @@ class Pipeline:
             raise ValueError("Unknown production job")
         return job
 
+    def invalidate_approval(self, job, reason="Material project edit"):
+        if (job.get("approval") or {}).get("status") == "approved" or job.get("approvedVersionHash"):
+            job["approval"] = {"status": "invalidated", "reason": reason, "invalidatedAt": stamp()}
+            job["approvedVersionHash"] = None
+            self._event(job, "approval", f"Approval invalidated: {reason}")
+
     def queue(self, now=None, immediate=False):
         """Claim a daily platform slot once using the current research plan."""
         now = (now or datetime.now(ET)).astimezone(ET)
@@ -176,10 +189,12 @@ class Pipeline:
                 action_video.validate(plan)
                 job = {"id": job_id, "date": day, "platform": platform, "topicId": draft["topicId"], "title": draft["title"],
                        "scheduledAt": scheduled.isoformat(), "publishAt": datetime.combine(now.date(), time.fromisoformat(post_time), ET).isoformat(),
-                       "status": "queued", "stage": "research", "events": [], "plan": plan, "footageReady": 0, "createdAt": stamp()}
+                       "status": "queued", "stage": "research", "events": [], "plan": plan, "footageReady": 0,
+                       "attempts": 0, "leaseOwner": None, "leaseUntil": None, "approval": None, "createdAt": stamp()}
                 self._event(job, "research", "Selected a dated, sourced research topic and original action plan.")
                 self._event(job, "queued", "Waiting for the local production worker.")
                 self.state["jobs"].append(job)
+                self.persistence.upsert_job(job, self.owner_id)
                 created.append(job_id)
             if created:
                 self.save()
@@ -193,6 +208,13 @@ class Pipeline:
             job = self._find(job_id)
             if job["status"] not in ("queued", "interrupted"):
                 return
+            if not self.persistence.claim(job, self.owner_id):
+                self._event(job, "lease", "Another worker owns this production lease.")
+                self.save()
+                return
+            job["attempts"] = int(job.get("attempts", 0)) + 1
+            job["leaseOwner"] = self.persistence.worker_id
+            job["leaseUntil"] = stamp()
         self.event(job, "script", "Original English dialogue and action prompts prepared.", status="preparing")
         folder = self.outputs / job_id
         try:
@@ -305,6 +327,7 @@ class Pipeline:
             run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-map", "0:v:0", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(target)], timeout=240)
             asset.update(source=source_url, license=license_value, type=metadata["type"], author=str(metadata.get("author", ""))[:100])
             shot.update(sourceStart=start, sourceEnd=end)
+            self.invalidate_approval(job, "Imported or replaced action footage")
             ready = sum(bool(a["source"]) for a in job["plan"]["assets"].values())
             self.event(job, "footage", f"Shot {index + 1} imported with source details ({ready}/{len(job['plan']['shots'])}).", footageReady=ready)
             if ready == len(job["plan"]["shots"]):
@@ -319,6 +342,7 @@ class Pipeline:
         try:
             action_video.render(job["plan"], folder / "media", folder, reuse_voice=True,
                                 progress=lambda stage, message: self.event(job, stage, message))
+            job["versionHash"] = material_hash({"plan": job["plan"], "files": job.get("files", {})})
             self.event(job, "ready", "MP4 decoded successfully. Review action continuity and captions before approval.", status="ready")
         except Exception as error:
             self.event(job, "failed", "Assembly failed. Review the source clips and retry.", status="render_failed", internalError=str(error)[:500])
@@ -342,7 +366,11 @@ class Pipeline:
             raise ValueError("Configure the Smart Living Crafts Page publishing token first")
         if platform == "instagram" and (not self.setting("STUDIO_INSTAGRAM_ACCESS_TOKEN") or not self.setting("STUDIO_INSTAGRAM_ACCOUNT_ID") or not hosted_url):
             raise ValueError("Configure Instagram publishing credentials and the final hosted MP4 URL, or publish manually")
-        self.event(job, "approved", "Creator approved the final video for scheduled public publishing.", status="approved", hostedUrl=hosted_url)
+        version_hash = job.get("versionHash") or material_hash({"plan": job["plan"], "files": job.get("files", {})})
+        job["approval"] = {"status": "approved", "versionHash": version_hash, "approvedAt": stamp(),
+                           "destinations": [platform], "schedule": {"publishAt": job.get("publishAt")}}
+        self.event(job, "approved", "Creator approved the final video for scheduled public publishing.", status="approved",
+                   hostedUrl=hosted_url, approvedVersionHash=version_hash)
         if publish_now:
             self.start_publish(job)
         return self.snapshot()

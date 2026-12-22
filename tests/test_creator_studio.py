@@ -6,10 +6,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from nexus_video.local_studio.server import STUDIO, Studio, validate_topic
+from nexus_video.local_studio.server import STUDIO, Studio, owner_token_valid, validate_topic
 from nexus_video.local_studio.studio_production import caption_cues, timestamp
 from nexus_video.local_studio.social import SocialAccounts
 from nexus_video.local_studio.pipeline import Pipeline, public_snapshot, check_public_url
+from nexus_video.local_studio.persistence import CreatorPersistence
 
 
 class CreatorStudioTests(unittest.TestCase):
@@ -136,6 +137,23 @@ class CreatorStudioTests(unittest.TestCase):
                          "https://www.youtube.com/watch?v=rByX0qNJk8Y")
         with self.assertRaises(ValueError):
             check_public_url("https://evil.example/shorts/abc", "youtube")
+
+    def test_owner_token_and_worker_identity_are_private(self):
+        self.assertFalse(owner_token_valid("wrong", self.studio.owner_token))
+        self.assertTrue(owner_token_valid(self.studio.owner_token, self.studio.owner_token))
+        persistence = CreatorPersistence(self.studio.runtime)
+        self.assertEqual(persistence.mode, "local-fallback")
+        self.assertEqual(persistence.worker_id, persistence.worker_id.strip())
+        self.assertEqual(persistence.worker_token, persistence.worker_token.strip())
+        self.assertEqual(persistence.runtime.joinpath("worker-token").stat().st_mode & 0o777, 0o600)
+
+    def test_material_edit_clears_approval(self):
+        pipeline = Pipeline(self.studio.runtime, self.studio.outputs, start_worker=False)
+        job = {"id": "edit-test", "status": "waiting_footage", "events": [], "plan": {"shots": [{"asset": "shot-00", "seconds": 2}]},
+               "assets": {"shot-00": {"source": "", "license": "", "type": "pending"}}, "approval": {"status": "approved"}}
+        pipeline.state["jobs"].append(job)
+        pipeline.invalidate_approval(pipeline._find("edit-test"), "Changed action clip")
+        self.assertEqual(pipeline._find("edit-test")["approval"]["status"], "invalidated")
 
 
 if __name__ == "__main__":
