@@ -44,3 +44,18 @@ verify → review approval → scheduled release → upload → processing → v
 
 Every transition must retain timestamps, inputs, outputs, errors, rights metadata,
 and an estimated or actual cost. An ambiguous upload is reconciled before retrying.
+
+## Daily channel generation increment
+
+`nexus_video/local_studio/generation.py` adds an independent daily job queue with
+one platform account per channel series. It reserves estimated costs before paid
+work and snapshots each channel's niche, script and destination. No cross-posting
+is performed. `generation_providers.py` supplies persisted Runway image, motion and
+speech tasks plus optional OpenRouter fictional drafting. The existing action-video
+renderer now accepts an injected narrator and records its real provider identity.
+
+The loopback API is `/api/studio/generation` with config, queue and resume POST
+routes. The UI is `/creator-studio/generation/`, linked from the operations page.
+Existing legacy queues and publication adapters remain separate. The new generator
+stops at one account-specific unapproved release. See `docs/DAILY_GENERATION.md`
+for provider setup, budget assumptions, recovery and deployment limits.

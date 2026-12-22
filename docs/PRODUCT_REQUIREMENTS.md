@@ -33,3 +33,11 @@ New connections begin in review mode. Approval is tied to the exact video versio
 metadata, destinations, and schedule. Material edits reopen approval. Uploads are
 reconciled with platform status before retrying, and a failure on one destination
 does not duplicate successful releases elsewhere.
+
+## Channel isolation clarification
+
+Every YouTube channel, Instagram account and Facebook Page has its own videos.
+Do not distribute one original to multiple platforms. Each generation job must
+have exactly one destination account and retain a separate script and final MP4.
+Reject reuse of identical prepared narration across channel jobs. A common niche
+or related subject does not imply permission to reuse the same video.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Daily original video generation for your channel series."><title>Creator Studio · Daily generation</title><link rel="stylesheet" href="./generation.css"></head>
+<body>
+<header><a class="brand" href="../operations/">NEXUS <span>CREATOR STUDIO</span></a><a href="../operations/">Production monitor</a></header>
+<main>
+<section class="hero"><div><p class="eyebrow">VIDEO PRODUCTION</p><h1>Daily generation</h1><p>Generate a distinct original for each platform channel, using its own niche, brief and schedule.</p></div><button id="pause" class="secondary">Pause generation</button></section>
+<p id="message" role="status"></p>
+<div id="worker-note" class="notice">Connecting to the production worker…</div>
+<div id="summary" class="summary"></div>
+<div class="layout">
+<section class="panel"><div class="section-head"><h2>Platform channels</h2><button id="add" class="secondary">Add channel</button></div><div id="series-list"></div>
+<form id="series-form" hidden>
+<h3 id="form-title">Channel settings</h3>
+<input id="series-id" type="hidden">
+<label>Channel name<input id="name" maxlength="80" required></label>
+<label>Niche<input id="niche" maxlength="160" required placeholder="Original alien mysteries"></label>
+<label>Creative brief<textarea id="brief" rows="3" maxlength="1800" required></textarea></label>
+<label>Visual style<input id="style" maxlength="150" required placeholder="Cinematic night scenes, consistent astronaut, restrained camera movement"></label>
+<div class="two"><label>Generate at<input id="when" type="time" required value="09:00"></label><label>Time zone<input id="zone" required value="Asia/Kolkata"></label></div>
+<div class="two"><label>Start date<input id="start" type="date" required></label><label>Script source<select id="script-mode"><option value="backlog">Prepared scripts</option><option value="fiction_ai">Fresh fiction with AI</option></select></label></div>
+<label class="check"><input type="checkbox" id="fiction" checked> Fictional stories</label>
+<div class="two"><label>Narration<select id="narration"><option value="local">Existing local Mithi</option><option value="runway">Runway / ElevenLabs</option></select></label><label>Runway voice preset<input id="voice" value="Maya" required maxlength="40"></label></div>
+<label>Platform account<textarea id="destinations" rows="5" spellcheck="false" required></textarea></label><p class="hint">Enter exactly one JSON account record using platform, accountId and label. Each channel gets a separate video. Configuration does not connect or verify the account.</p>
+<label>Prepared scripts<textarea id="backlog" rows="9" spellcheck="false"></textarea></label><p class="hint">An array of scripts with title, postCaption and three scenes. Each scene needs name, text, action and query. Factual scripts also need source links.</p>
+<div class="actions"><button type="button" id="sample" class="secondary">Insert sample fiction script</button><button type="button" id="prompt" class="secondary">Copy script prompt</button></div>
+<label class="check"><input type="checkbox" id="series-enabled"> Enable this channel</label>
+<div class="actions"><button type="submit">Save channel</button><button type="button" class="secondary" id="cancel">Cancel</button></div>
+</form>
+</section>
+<div>
+<section class="panel"><h2>Production budget</h2><p>Runway supplies original keyframes and three 10-second motion shots. Rendering reuses the existing FFmpeg pipeline.</p>
+<form id="budget-form"><div class="two"><label>Monthly limit (₹)<input id="month-limit" type="number" min="0" step="1" required></label><label>Per original limit (₹)<input id="video-limit" type="number" min="0" step="1" required></label></div>
+<label>₹ allowance per Runway credit<input id="credit-price" type="number" min="0.01" max="10" step="0.01" required></label><p class="hint">One credit is priced at US$0.01 by the provider. Set a conservative INR allowance including taxes and fees. Verify current pricing before enabling. Local compute and hosting are separate.</p>
+<label class="check"><input type="checkbox" id="enabled"> Run the daily scheduler</label>
+<label class="check"><input type="checkbox" id="paid"> Authorize paid generation within these limits</label>
+<p class="hint">Reserves an estimated ₹165 for visuals at ₹1 per credit, plus narration and optional drafting. Failed or ambiguous tasks retain their commitment until reviewed. Invoices are not automatically reconciled.</p><button type="submit">Save budget and authorization</button></form>
+</section>
+<section class="panel"><h2>Worker setup</h2><div id="capabilities"></div><p class="hint">Configure RUNWAYML_API_SECRET on the worker. Fresh fiction also uses OPENROUTER_API_KEY. Existing Mithi narration remains available. Provider keys never belong in series settings.</p><p class="hint">This increment runs on the local worker. Keep it awake and online. Hosted private access and remote job control still require deployment work.</p></section>
+</div>
+</div>
+<section class="panel"><div class="section-head"><div><h2>Generated originals</h2><p>Every channel gets a separate unapproved original. Review the film and use the existing publication workflow.</p></div><button id="refresh" class="secondary">Refresh</button></div><div id="jobs"></div></section>
+</main><script src="./generation.js" defer></script>
+</body></html>

@@ -1,0 +1,54 @@
+{
+  "enabled": false,
+  "allowPaid": false,
+  "monthlyLimitPaise": 200000,
+  "perVideoLimitPaise": 20000,
+  "creditPaise": 100,
+  "series": [
+    {
+      "id": "alien-mysteries",
+      "name": "Alien Mysteries",
+      "niche": "Original science fiction",
+      "brief": "An original mystery with a complete twist. No familiar copyrighted characters.",
+      "visualStyle": "Cinematic, a lone astronomer in a navy jacket, empty observatory, nighttime",
+      "startDate": "2026-12-22",
+      "enabled": false,
+      "fiction": true,
+      "narration": "runway",
+      "scriptMode": "backlog",
+      "destinations": [
+        {
+          "platform": "youtube",
+          "accountId": "REPLACE_WITH_YOUTUBE_ID",
+          "label": "My youtube account"
+        }
+      ],
+      "backlog": [
+        {
+          "title": "The fourth photograph",
+          "postCaption": "Original fiction.",
+          "shots": [
+            {
+              "name": "Opening",
+              "text": "The aliens sent four photographs. The first showed Earth. The second showed my street.",
+              "action": "An astronomer studies Earth and a street on a monitor.",
+              "query": "astronomer"
+            },
+            {
+              "name": "Warning",
+              "text": "The third showed the back of my head. I turned around. The room was empty.",
+              "action": "The astronomer turns around in an empty observatory.",
+              "query": "observatory"
+            },
+            {
+              "name": "Ending",
+              "text": "Then the fourth photograph arrived. I was facing the camera. Something behind me was smiling.",
+              "action": "An alien appears behind the astronomer in a photograph.",
+              "query": "alien"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

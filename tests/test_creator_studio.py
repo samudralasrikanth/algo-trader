@@ -81,8 +81,13 @@ class CreatorStudioTests(unittest.TestCase):
         value = validate_topic(dict(self.plan[0], visualMode="cinematic"))
         self.assertEqual(value["visualMode"], "cinematic")
         from nexus_video.local_studio.cinematic_sample import finish
-        with self.assertRaisesRegex(ValueError, "original kitchen script"):
-            finish(dict(value, script="An unrelated script."), self.studio.outputs / "invalid", lambda *args: None)
+        # The generated reference directory is intentionally excluded from Git.
+        reference = self.studio.outputs / "reference"
+        reference.mkdir()
+        (reference / "script.json").write_text(json.dumps({"script": self.plan[0]["script"]}))
+        with patch("nexus_video.local_studio.cinematic_sample.REFERENCE", reference):
+            with self.assertRaisesRegex(ValueError, "original kitchen script"):
+                finish(dict(value, script="An unrelated script."), self.studio.outputs / "invalid", lambda *args: None)
         self.assertFalse((self.studio.outputs / "invalid").exists())
 
     def test_full_film_cannot_silently_fall_back_to_short_preview(self):

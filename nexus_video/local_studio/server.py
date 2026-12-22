@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from .studio_production import STUDIO, capabilities, produce
 from .social import SocialAccounts
 from .pipeline import Pipeline
+from .generation import Generation
 
 RUNTIME = STUDIO / ".runtime"
 OUTPUTS = STUDIO / "generated"
@@ -201,10 +202,11 @@ class Studio:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, studio, social, pipeline, **kwargs):
+    def __init__(self, *args, studio, social, pipeline, generation=None, **kwargs):
         self.studio = studio
         self.social = social
         self.pipeline = pipeline
+        self.generation = generation
         self.bootstrap_cookie = False
         super().__init__(*args, directory=str(STUDIO.parent), **kwargs)
 
@@ -243,6 +245,13 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == "/api/studio/status":
             self.json_response(self.studio.snapshot())
             return
+        if self.path == "/api/studio/generation":
+            self.json_response(self.generation.snapshot())
+            return
+            return
+        if self.path == "/api/studio/generation":
+            self.json_response(self.generation.snapshot())
+            return
         if self.path == "/api/studio/pipeline":
             value = self.pipeline.snapshot()
             value["credentials"]["youtube"] = self.social.status()["youtubeUploadReady"]
@@ -279,6 +288,10 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        origin = self.headers.get("Origin")
+        if origin and origin not in ("http://" + self.headers.get("Host", ""),):
+            self.json_response({"error": "Cross-origin requests are not allowed"}, 403)
+            return
         if not self.allowed_request(require_auth=True):
             self.json_response({"error": "Owner authentication required"}, 401)
             return
@@ -289,7 +302,14 @@ class Handler(SimpleHTTPRequestHandler):
             if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
                 raise ValueError("Send JSON")
             body = json.loads(self.rfile.read(length))
-            if self.path == "/api/studio/jobs":
+            if self.path == "/api/studio/generation/config":
+                self.json_response(self.generation.configure(body))
+            elif self.path == "/api/studio/generation/queue":
+                self.generation.tick(series_id=body.get("seriesId"))
+                self.json_response(self.generation.snapshot())
+            elif self.path == "/api/studio/generation/resume":
+                self.json_response(self.generation.resume(body["jobId"]))
+            elif self.path == "/api/studio/jobs":
                 job = self.studio.enqueue(body.get("topic"), body.get("uploads"))
                 self.json_response(job, 202)
             elif self.path == "/api/studio/pipeline/queue":
@@ -386,14 +406,16 @@ def main():
     studio = Studio()
     social = SocialAccounts(studio.runtime, args.port)
     pipeline = Pipeline(studio.runtime, studio.outputs, social=social)
+    generation = Generation(studio.runtime, studio.outputs)
     if not studio.state.get("actionPipelineMigration"):
         studio.state["schedule"]["enabled"] = False
         studio.state["actionPipelineMigration"] = True
         studio.save()
-    server.RequestHandlerClass = partial(Handler, studio=studio, social=social, pipeline=pipeline)
+    server.RequestHandlerClass = partial(Handler, studio=studio, social=social, pipeline=pipeline, generation=generation)
     server.server_activate()
     threading.Thread(target=studio.scheduler, daemon=True).start()
     threading.Thread(target=pipeline.scheduler, daemon=True).start()
+    threading.Thread(target=generation.scheduler, daemon=True).start()
     print(f"Creator Studio running at http://localhost:{args.port}/creator-studio/", flush=True)
     print("Daily generation runs while this process is running. Schedule and jobs are saved on disk.", flush=True)
     try:
@@ -403,9 +425,11 @@ def main():
     finally:
         studio.stop.set()
         pipeline.stop.set()
+        generation.stop.set()
         server.server_close()
         studio.executor.shutdown(wait=True)
         pipeline.executor.shutdown(wait=True)
+        generation.executor.shutdown(wait=True)
 
 
 if __name__ == "__main__":

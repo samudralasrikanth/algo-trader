@@ -59,3 +59,24 @@ Create the owner account in the `creator-studio` Supabase project, insert its ow
 row, set `CREATOR_STUDIO_PERSISTENCE=1`, and run an explicit local import of the
 existing JSON records. Keep a dated local backup and keep the Mac worker as the
 renderer during migration.
+
+## Daily channel generation increment
+
+The new local generation workspace is available at `/creator-studio/generation/`.
+Each configured series owns exactly one platform account, its own script backlog,
+schedule, narration choice, budget reservation, production job, and review-only
+release. The generator does not cross-post or reuse prepared narration across
+channels. Existing legacy queues and publication adapters remain separate.
+
+Run `python3 -m unittest discover -s tests -p 'test_creator*.py' -v` to execute the
+36 Creator Studio tests. The suite passed with one expected skip because the local
+FFmpeg Flite fixture is unavailable in this environment. JavaScript syntax checks
+also pass. Tests cover channel isolation, schedule claims, restart recovery,
+budgets, paid-off mode, unknown provider-task reconciliation, API access control,
+and the existing rendering pipeline.
+
+Paid generation and scheduling default to disabled. Runway and OpenRouter keys,
+actual destination account IDs, provider terms, and live publication permissions
+remain operator configuration. The new queue stops at `awaiting_review`; it does
+not upload or publish. See `docs/DAILY_GENERATION.md` for cost assumptions and
+recovery behavior.

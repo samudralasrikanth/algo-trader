@@ -48,20 +48,25 @@ def validate(plan):
     voice_for(plan)
 
 
-def prepare(plan, out, progress=None):
+def prepare(plan, out, progress=None, narrator=None):
     """Synthesise each action separately, then derive the caption/shot timing."""
     validate(plan)
     out.mkdir(parents=True, exist_ok=True)
-    model, python, available = voice_setup()
-    if not available:
-        raise RuntimeError("Install the free Mithi model and configure STUDIO_MITHI_MODEL/STUDIO_TTS_PYTHON")
     voice = voice_for(plan)
-    if progress:
-        progress("voice", "Synthesizing local " + voice + " narration")
     sentences = [shot["text"] for shot in plan["shots"]]
     write_json(out / "sentences.json", sentences)
-    run([str(python), str(Path(__file__).with_name("studio_voice.py")), "--model", str(model),
-         "--segments", str(out / "sentences.json"), "--out", str(out), "--voice", voice], timeout=600)
+    if narrator is not None:
+        voice_info = narrator(plan, out, progress)
+    else:
+        model, python, available = voice_setup()
+        if not available:
+            raise RuntimeError("Install the free Mithi model and configure STUDIO_MITHI_MODEL/STUDIO_TTS_PYTHON")
+        if progress:
+            progress("voice", "Synthesizing local " + voice + " narration")
+        run([str(python), str(Path(__file__).with_name("studio_voice.py")), "--model", str(model),
+             "--segments", str(out / "sentences.json"), "--out", str(out), "--voice", voice], timeout=600)
+        voice_info = {"label": f"Mithi v1 Flash / {voice} / English / local", "license": "Apache 2.0 model license"}
+    write_json(out / "voice-info.json", voice_info)
     timeline, edit, chunks = [], [], []
     cursor = 0
     for index, shot in enumerate(plan["shots"]):
@@ -115,6 +120,8 @@ def artwork(path, plan, shot, text):
     draw.text((52, 88), shot["name"], font=font(36), fill="white")
     if plan["assets"][shot["asset"]].get("type") == "ai":
         draw.text((52, 135), "AI-GENERATED FOOTAGE", font=font(13), fill="#e0e8da")
+    if plan.get("fiction"):
+        draw.text((52, 180), "ORIGINAL FICTION", font=font(17), fill="white")
     if text:
         lines = textwrap.wrap(text, 30)
         top = 960
@@ -203,7 +210,9 @@ def render(plan, media, out, reuse_voice=False, progress=None):
         raise RuntimeError("Export duration or frame count is incorrect")
     run(["ffmpeg", "-v", "error", "-i", str(target), "-f", "null", "-"], timeout=240)
     run(["ffmpeg", "-v", "error", "-y", "-ss", "2", "-i", str(target), "-frames:v", "1", str(out / "poster.jpg")])
-    write_json(out / "sources.json", {"title": plan["title"], "platform": plan["platform"], "voice": f"Mithi v1 Flash / {voice} / English / local", "voiceLicense": "Apache 2.0 model license", "sources": records,
+    voice_info = json.loads((out / "voice-info.json").read_text()) if (out / "voice-info.json").exists() else {
+        "label": f"Mithi v1 Flash / {voice} / English / local", "license": "Apache 2.0 model license"}
+    write_json(out / "sources.json", {"title": plan["title"], "platform": plan["platform"], "voice": voice_info["label"], "voiceLicense": voice_info["license"], "sources": records,
         "actionTiming": shots, "captionTiming": "Speech clip boundaries measured; phrase timings interpolated inside each line.",
         "backgroundAudio": "None; original footage audio discarded", "serviceCostUSD": 0,
         "verification": {"duration": duration, "frames": int(video["nb_frames"]), "dimensions": [video["width"], video["height"]], "audioDuration": float(audio["duration"]), "decoded": True}})

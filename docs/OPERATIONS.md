@@ -82,3 +82,12 @@ authorized destination is configured.
 Interrupted jobs are persisted and marked for review. Reconcile ambiguous platform
 uploads before retrying. Retry only the affected destination. Pause the schedule
 when footage, budget, credentials, or rights are unavailable.
+
+## Daily videos for separate platform channels
+
+Use `/creator-studio/generation/` on the local worker. Configure one independent
+series for every platform account. Add the actual account ID and an original
+script backlog or an original-fiction brief. These jobs do not cross-post.
+Read `docs/DAILY_GENERATION.md` before authorizing paid generation. It documents
+worker environment variables, the three-scene preset, cost reservations, pauses,
+recovery and why live production still requires the Mac to remain awake.
