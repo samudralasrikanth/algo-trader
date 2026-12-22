@@ -20,7 +20,11 @@ def main():
     service = f"{domain}/{LABEL}"
     if subprocess.run(["launchctl", "print", service], capture_output=True).returncode == 0:
         subprocess.run(["launchctl", "bootout", service], check=True)
-    value = {"Label": LABEL, "ProgramArguments": [sys.executable, "-m", "nexus_video.local_studio.server"],
+    # Xcode's embedded Python can be selected by `python3` on macOS but does not
+    # reliably resolve this repository's package under launchd. Prefer the system
+    # interpreter, which is the same interpreter used by the manual worker check.
+    worker_python = "/usr/bin/python3" if Path("/usr/bin/python3").is_file() else sys.executable
+    value = {"Label": LABEL, "ProgramArguments": [worker_python, "-m", "nexus_video.local_studio.server"],
              "WorkingDirectory": str(ROOT), "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 30,
              "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
                                       "PYTHONPATH": str(ROOT), "PYTHONUNBUFFERED": "1"},
