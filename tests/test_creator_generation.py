@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 from nexus_video.local_studio.generation import Generation, validate_config, validate_plan
 from nexus_video.local_studio.generation_providers import Runway, ProviderError
+from nexus_video.local_studio.persistence import CreatorPersistence
 from nexus_video.local_studio.studio_production import probe, run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,6 +139,24 @@ class DailyGenerationTests(unittest.TestCase):
         self.assertTrue(persistence.heartbeats)
         self.assertTrue(any(event[1] == 'held' for event in persistence.events))
 
+    def test_remote_generation_assets_remain_mac_only(self):
+        class RecordingPersistence(CreatorPersistence):
+            def __init__(self):
+                self.enabled = True
+                self.rows = []
+            def _upsert(self, table, row, conflict='id'):
+                self.rows.append((table, row))
+                return True
+        persistence = RecordingPersistence()
+        jid = self.queue()[0]
+        job = self.g._find(jid)
+        job['status'] = 'ready'
+        job['plan']['assets']['shot-00']['source'] = 'https://example.test/owned'
+        persistence.upsert_generation_job(job, '00000000-0000-4000-8000-000000000001')
+        assets = [row for table, row in persistence.rows if table == 'creator_assets']
+        self.assertEqual(len(assets), 3)
+        self.assertTrue(all(a['availability'] == 'mac_only' and a['storage_path'] is None for a in assets))
+
     def test_concurrent_queue_claims_one_slot(self):
         with ThreadPoolExecutor(max_workers=5) as pool:
             results = list(pool.map(lambda _: self.queue(), range(10)))
@@ -249,21 +268,17 @@ class DailyGenerationTests(unittest.TestCase):
         self.assertEqual(task['providerTasks']['test']['status'], 'downloaded')
 
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg required')
-    def test_real_30_second_render_with_test_pattern_and_local_speech(self):
-        # Technical fixture, deliberately not claimed to be generated cinematic footage.
-        filters = run(['ffmpeg', '-hide_banner', '-filters'])
-        if 'flite' not in filters:
-            self.skipTest('FFmpeg flite speech fixture is unavailable')
+    def test_real_30_second_render_with_test_pattern_and_audio_fixture(self):
+        # A portable signal proves the audio path; it is not a narration or film sample.
         class FixtureProvider:
             def __init__(self, task, save, stop):
                 self.task = task
             def narrate(self, plan, out, progress, reserve):
                 for i, shot in enumerate(plan['shots']):
-                    text = out / f'fixture-{i}.txt'
-                    text.write_text(shot['text'])
                     run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
-                        f'flite=textfile={text}:voice=slt', '-ar', '24000', '-ac', '1', str(out / f'voice-{i:02}.wav')])
-                return {'label': 'Flite synthetic speech test fixture', 'license': 'Fixture only', 'provider': 'fixture'}
+                        f'sine=frequency={440 + i * 110}:sample_rate=24000:duration=4',
+                        '-ac', '1', '-c:a', 'pcm_s16le', str(out / f'voice-{i:02}.wav')])
+                return {'label': 'Synthetic tone test fixture; no speech', 'license': 'Fixture only', 'provider': 'fixture'}
             def moving_shot(self, shot, index, out, style, credit, reserve):
                 target = out / f'fixture-motion-{index}.mp4'
                 run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',

@@ -170,7 +170,7 @@ class CreatorPersistence:
         for key, asset in (plan.get("assets") or {}).items():
             self._upsert("creator_assets", {"id": deterministic_id(f"asset:{job.get('id')}:{key}"), "owner_id": owner_id,
                 "project_id": project_id, "version_id": version_id, "asset_kind": key,
-                "availability": "browser_preview" if job.get("status") == "ready" else "mac_only",
+                "availability": "mac_only",
                 "local_path": asset.get("file"), "storage_path": None, "public_url": None,
                 "rights": {"source": asset.get("source", ""), "license": asset.get("license", ""), "type": asset.get("type", "")},
                 "metadata": {"providerTaskId": asset.get("providerTaskId")}})

@@ -122,8 +122,9 @@ Run `python3 -m unittest discover -s tests -p 'test_creator*.py' -v`.
 The suite covers distinct channel outputs, exact narration duplicate prevention,
 slot claiming, restart behavior, budgets, paid-off mode, task reconciliation and
 loopback API access. A real FFmpeg test produces and decodes 30 seconds of vertical
-video with Flite speech and timed captions. Its footage is an obvious synthetic
-test pattern. It proves media assembly, not live AI quality or publication.
+video with a portable generated audio tone and timed captions. Its footage is an
+obvious synthetic test pattern. It proves media assembly, not speech quality, live
+AI quality or publication. It is technical test media, not a production example.
 
 Official API references used in implementation
 

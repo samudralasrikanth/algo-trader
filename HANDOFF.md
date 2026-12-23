@@ -17,8 +17,8 @@ while keeping source code in GitHub and the dashboard on Netlify.
   `docs/PRODUCT_REQUIREMENTS.md`, and `docs/OPERATIONS.md`.
 - macOS worker installer fixed to use `/usr/bin/python3` rather than Xcode's
   embedded interpreter.
-- Creator Studio test suite passes 37 tests with one expected skip because the
-  local FFmpeg Flite fixture is unavailable in this environment.
+- Creator Studio test suite passes all 37 tests. The FFmpeg assembly test now
+  uses a portable generated audio tone instead of the unavailable Flite filter.
 - Applied the isolated `creator_*` schema to the active `creator-studio` Supabase
   project with row-level security enabled on every table.
 - Added a server-side persistence adapter with a scoped Mac worker identity and
@@ -79,8 +79,7 @@ release. The generator does not cross-post or reuse prepared narration across
 channels. Existing legacy queues and publication adapters remain separate.
 
 Run `python3 -m unittest discover -s tests -p 'test_creator*.py' -v` to execute the
-37 Creator Studio tests. The suite passed with one expected skip because the local
-FFmpeg Flite fixture is unavailable in this environment. JavaScript syntax checks
+38 Creator Studio tests. The suite passed without skips. JavaScript syntax checks
 also pass. Tests cover channel isolation, schedule claims, restart recovery,
 budgets, paid-off mode, unknown provider-task reconciliation, API access control,
 and the existing rendering pipeline.
@@ -97,3 +96,54 @@ Supabase mirroring is enabled. They are not environment variables and are never
 committed. The browser owner credential is the existing `CREATOR_STUDIO_OWNER_TOKEN`
 (or the generated mode-0600 `owner-token` file); `CREATOR_OWNER_ID` is the
 Supabase Auth UUID, not a secret.
+
+## Real channel production verification (pending provider and account setup)
+
+The live generation ledger has no configured series or jobs. The social connection
+ledger has no verified accounts. Existing branding records identify YouTube Smart
+Living Studio (`UC2hh-hkZtiHuuoc1NPo6e2w`) for practical home tips and Facebook
+Smart Living Crafts (`61597978854009`) for quick crafts. Instagram Smart Living
+Style is identified by `smartlivingstyleus` and its fashion niche, but its
+professional account ID is absent. These branding records are historical account
+details, not a fresh OAuth verification. Do not substitute the handle for an ID.
+
+The Mac has local Mithi voice and FFmpeg. `RUNWAYML_API_SECRET` and
+`CREATOR_OWNER_ID` are absent; `CREATOR_STUDIO_PERSISTENCE` is disabled. No new
+paid provider tasks were submitted and no Supabase import was applied. The
+repository contains three earlier original pilot outputs with distinct scripts,
+niches and licensed or generated moving footage. Their MP4s were decoded in this
+verification, but they predate this run and are not evidence of a new live provider
+job or remote persistence.
+
+- YouTube Smart Living Studio: `3 small kitchen reset moves you can try today`,
+  46 seconds, 720×1280, local Mithi Charvi voice. Existing MP4:
+  `web_app/creator-studio/generated/pilot-youtube/video.mp4`.
+- Instagram Smart Living Style: `Two easy ways to style a white top`, 32 seconds,
+  720×1280, local Mithi Charvi voice. Existing MP4:
+  `web_app/creator-studio/generated/pilot-instagram/video.mp4`.
+- Facebook Smart Living Crafts: `Fold a paper airplane from one sheet`,
+  33.5 seconds, 720×1280, local Mithi Satvik voice. Existing MP4:
+  `web_app/creator-studio/generated/pilot-facebook/video.mp4`.
+
+All three have audio, source manifests and caption sidecars and decoded without an
+FFmpeg error. Visual spot checks found action footage aligned to the topic in the
+sampled frames. The Facebook footage uses a close crop with large empty letterbox
+areas; Instagram's sampled frame has motion blur. Full narrative quality,
+caption-by-caption timing and continuity still need owner review. Manifests record
+`serviceCostUSD: 0`; paid provider invoices were not independently verified.
+
+At the current configured allowance, each new 30-second three-scene video would
+reserve 165 Runway credits at ₹1 per credit (₹165) with local Mithi narration.
+Three distinct originals would reserve ₹495 before taxes or provider price
+changes. This is a code estimate, not a verified provider invoice. The paid switch
+stays off until the owner authorizes a concrete run and supplies the Runway key.
+Production stops at `awaiting_review`; publishing is a later milestone.
+
+The explicit import dry run validated 9 existing pipeline jobs and made a backup
+at `.runtime/import-backups/20261222T184243Z/pipeline.json`. The full suite passed
+38/38, including a decoded 30-second, 720×1280 MP4 with audio and captions made
+from technical test patterns. That fixture does not establish real narration or
+visual quality. No new film has been assessed for character continuity, action
+correspondence, voice quality, or visible defects. The next milestone after three
+real generation checks is private object storage and authenticated hosted
+previews.
