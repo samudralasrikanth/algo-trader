@@ -296,6 +296,7 @@ class DailyGenerationTests(unittest.TestCase):
         manifest = json.loads((video.parent / 'sources.json').read_text())
         self.assertTrue(manifest['verification']['decoded'])
         self.assertEqual(manifest['verification']['dimensions'], [720,1280])
+        self.assertFalse(manifest['captionsEmbedded'])
         self.assertIn('test fixture', manifest['voice'])
         self.assertIsNone(manifest['serviceCostUSD'])
         self.assertTrue(manifest['fiction'])

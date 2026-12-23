@@ -172,22 +172,9 @@ def render(plan, media, out, reuse_voice=False, progress=None):
             base += ",crop=ih:ih:0:0"
         base += ",scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2:color=0x142c25,setsar=1,fps=24,tpad=stop_mode=clone:stop_duration=0.12,format=yuv420p"
         args = ["ffmpeg", "-v", "error", "-y", "-i", str(media / asset["file"])]
-        header = out / f"overlay-{index:02}-header.png"
-        artwork(header, plan, shot, "")
-        args += ["-i", str(header)]
-        filters = [f"[0:v]{base}[base]", "[base][1:v]overlay[v0]"]
-        previous, cue_number = "v0", 0
-        for cue in cues:
-            if shot["start"] <= cue["start"] < shot["end"]:
-                cue_number += 1
-                pic = out / f"overlay-{index:02}-{cue_number:02}.png"
-                artwork(pic, plan, shot, cue["text"])
-                args += ["-i", str(pic)]
-                label = f"v{cue_number}"
-                filters.append(f"[{previous}][{cue_number + 1}:v]overlay=enable='gte(t,{cue['start']-shot['start']:.6f})*lt(t,{cue['end']-shot['start']:.6f})'[{label}]")
-                previous = label
+        filters = [f"[0:v]{base},format=yuv420p[out]"]
         part = out / f"part-{index:02}.mp4"
-        run(args + ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters), "-map", f"[{previous}]",
+        run(args + ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters), "-map", "[out]",
                     "-frames:v", str(shot["frames"]), "-an", "-c:v", "libx264", "-threads", "3", "-preset", "veryfast",
                     "-crf", "19", "-pix_fmt", "yuv420p", str(part)], timeout=240)
         parts.append(part)
@@ -214,11 +201,12 @@ def render(plan, media, out, reuse_voice=False, progress=None):
         "label": f"Mithi v1 Flash / {voice} / English / local", "license": "Apache 2.0 model license"}
     write_json(out / "sources.json", {"title": plan["title"], "platform": plan["platform"], "voice": voice_info["label"], "voiceLicense": voice_info["license"], "sources": records,
         "actionTiming": shots, "captionTiming": "Speech clip boundaries measured; phrase timings interpolated inside each line.",
+        "captionsEmbedded": False,
         "backgroundAudio": "None; original footage audio discarded", "serviceCostUSD": 0,
         "verification": {"duration": duration, "frames": int(video["nb_frames"]), "dimensions": [video["width"], video["height"]], "audioDuration": float(audio["duration"]), "decoded": True}})
     write_json(out / "script.json", plan)
     write_json(out / "action-plan.json", {"voice": voice, "duration": duration, "shots": shots})
-    for path in parts + list(out.glob("overlay-*.png")) + [concat]:
+    for path in parts + [concat]:
         path.unlink()
     print(f"Verified {target}: {duration:.2f}s, {video['nb_frames']} frames", flush=True)
 

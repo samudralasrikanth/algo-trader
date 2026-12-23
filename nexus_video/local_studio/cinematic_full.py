@@ -129,18 +129,8 @@ def finish(item, out, progress):
     run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
         "-c", "copy", "-movflags", "+faststart", str(out / "footage.mp4")])
     command = ["ffmpeg", "-v", "error", "-y", "-i", str(out / "footage.mp4"), "-i", str(out / "narration.wav")]
-    cues = json.loads((out / "timeline.json").read_text())
-    previous, filters = "0:v", []
-    for index, cue in enumerate(cues):
-        image = out / f"caption-{index:02}.png"
-        cinematic_overlay(image, cue["text"])
-        command += ["-i", str(image)]
-        label = f"v{index}"
-        filters.append(f"[{previous}][{index+2}:v]overlay=enable='gte(t,{cue['start']})*lt(t,{cue['end']})'[{label}]")
-        previous = label
-    progress("rendering", 75, "Exporting the complete 40-second cinematic video")
-    run(command + ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters),
-        "-map", f"[{previous}]", "-map", "1:a", "-af", "loudnorm=I=-16:TP=-1.5:LRA=9", "-ar", "48000",
+    progress("rendering", 75, "Exporting the clean cinematic video; captions remain in the SRT sidecar")
+    run(command + ["-map", "0:v", "-map", "1:a", "-af", "loudnorm=I=-16:TP=-1.5:LRA=9", "-ar", "48000",
         "-t", "40", "-c:v", "libx264", "-threads", "3", "-preset", "veryfast", "-crf", "18",
         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out / "video.mp4")])
     progress("verifying", 90, "Checking all 960 frames, audio and caption boundaries")
@@ -163,7 +153,7 @@ def finish(item, out, progress):
         "captionTiming":"Measured stage boundaries with phrase timing estimated within each stage",
         "terms":"https://policies.google.com/terms", "verification":verification}
     (out / "sources.json").write_text(json.dumps(sources, indent=2))
-    for path in parts + list(out.glob("caption-*.png")) + [concat]:
+    for path in parts + [concat]:
         path.unlink()
     return {"duration":40, "voice":plan["voice"], "visualMode":"REALISTIC AI VIDEO", "warning":None,
         "verification":verification}

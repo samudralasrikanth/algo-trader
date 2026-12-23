@@ -74,19 +74,8 @@ def finish(item, out, progress, clips=None):
     timeline = json.loads((out / "sentence-timeline.json").read_text())
     cues = caption_cues(timeline)
     command = ["ffmpeg", "-v", "error", "-y", "-i", str(out / "footage.mp4"), "-i", str(out / "narration.wav")]
-    for index, cue in enumerate(cues):
-        image_path = out / f"caption-{index:02}.png"
-        cinematic_overlay(image_path, cue["text"])
-        command += ["-i", str(image_path)]
-    filters = []
-    previous = "0:v"
-    for index, cue in enumerate(cues):
-        output = f"v{index}"
-        filters.append(f"[{previous}][{index + 2}:v]overlay=enable='gte(t,{cue['start']:.4f})*lt(t,{cue['end']:.4f})'[{output}]")
-        previous = output
-    progress("rendering", 72, "Adding the original female narration and synchronized captions")
-    run(command + ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters),
-        "-map", "[" + previous + "]", "-map", "1:a", "-t", "20.25",
+    progress("rendering", 72, "Adding narration; platform captions remain in the SRT sidecar")
+    run(command + ["-map", "0:v", "-map", "1:a", "-t", "20.25",
         "-af", "loudnorm=I=-16:TP=-1.5:LRA=9,apad=pad_dur=0.3", "-ar", "48000",
         "-c:v", "libx264", "-threads", "3", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out / "video.mp4")])
@@ -210,8 +199,6 @@ def finish_preview(item, out, progress, clip, plan):
         "music":"None", "terms":"https://policies.google.com/terms", "providerCredits":"https://support.google.com/flow/answer/16526234",
         "warning":warning, "verification":verification}
     (out / "sources.json").write_text(json.dumps(sources, indent=2))
-    for path in out.glob("caption-*.png"):
-        path.unlink()
     return {"duration":float(video["duration"]), "voice":"Original Charvi female voice · edited excerpts", "warning":warning,
         "visualMode":"REALISTIC AI VIDEO", "verification":verification}
 

@@ -227,22 +227,12 @@ def produce(item, out, progress, assets=None):
     command = ["ffmpeg", "-v", "error", "-y"]
     command += ["-stream_loop", "-1"] if is_video else []
     command += ["-i", str(visual), "-i", str(out / "narration.wav")]
-    for index, cue in enumerate(cues):
-        path = out / f"caption-{index:02}.png"
-        overlay(path, item["title"], cue["text"], label, affiliate)
-        command += ["-i", str(path)]
     frames = math.ceil((duration + .3) * 24)
     base = "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=24" if is_video else (
         f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
         f"zoompan=z='1.02+0.06*on/{frames}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s=720x1280:fps=24")
-    filters = [f"[0:v]{base},format=yuv420p[base]"]
-    previous = "base"
-    for index, cue in enumerate(cues):
-        current = f"v{index}"
-        filters.append(f"[{previous}][{index + 2}:v]overlay=enable='gte(t,{cue['start']:.4f})*lt(t,{cue['end']:.4f})'[{current}]")
-        previous = current
-    filters.append(f"[{previous}]format=yuv420p[out]")
-    progress("rendering", 87 if action_scene else 58, "Rendering 720 × 1280 MP4 with captions")
+    filters = [f"[0:v]{base},format=yuv420p[out]"]
+    progress("rendering", 87 if action_scene else 58, "Rendering clean 720 × 1280 MP4; captions remain in the SRT sidecar")
     run(command + ["-filter_complex_threads", "1", "-filter_complex", ";".join(filters),
         "-map", "[out]", "-map", "1:a", "-af", "apad=pad_dur=0.3", "-t", str(frames / 24),
         "-c:v", "libx264", "-threads", "3", "-preset", "veryfast", "-crf", "23",
@@ -269,11 +259,11 @@ def produce(item, out, progress, assets=None):
         "Review applicable voice terms before commercial distribution" if "macOS" in voice else "Creator supplied",
         "voiceSource": "https://huggingface.co/Oomni/mithi-v1-flash" if voice.startswith("Mithi") else None,
         "scriptSource": "Editable editorial draft from the Smart Living plan or creator. No product tests or earnings claims.",
-        "captionTiming": alignment, "music": "None", "apiKeys": [], "serviceCostUSD": 0,
+        "captionTiming": alignment, "captionsEmbedded": False, "music": "None", "apiKeys": [], "serviceCostUSD": 0,
         "warning": warning, "verification": {"decodedAllFrames": True, "videoSeconds": float(video["duration"]),
         "audioSeconds": float(audio["duration"]), "width": video["width"], "height": video["height"]}}
     (out / "sources.json").write_text(json.dumps(sources, indent=2))
-    for temporary in list(out.glob("caption-*.png")) + list(out.glob("voice-*")) + list(out.glob("sentence-*.txt")):
+    for temporary in list(out.glob("voice-*")) + list(out.glob("sentence-*.txt")):
         temporary.unlink()
     if (out / "frames").exists():
         shutil.rmtree(out / "frames")

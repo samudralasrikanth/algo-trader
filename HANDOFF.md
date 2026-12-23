@@ -123,8 +123,9 @@ job or remote persistence.
 
 All three have audio, source manifests and caption sidecars and decoded without an
 FFmpeg error. Visual spot checks found action footage aligned to the topic in the
-sampled frames. The Facebook film uses a close crop with large empty letterbox
-areas; the sampled Instagram frame has motion blur. Voice files and narration
+sampled frames. Their videos have now been re-rendered without title bars or
+burned-in captions; the timed `.srt` captions remain separate. The Facebook film
+still uses a close crop with empty letterbox areas. Voice files and narration
 identity are recorded, but voice quality was not independently listened to here.
 Full narrative, caption timing and continuity still need owner review. Manifests
 record `serviceCostUSD: 0`; paid provider invoices were not independently verified.
