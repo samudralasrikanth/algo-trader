@@ -17,7 +17,7 @@ while keeping source code in GitHub and the dashboard on Netlify.
   `docs/PRODUCT_REQUIREMENTS.md`, and `docs/OPERATIONS.md`.
 - macOS worker installer fixed to use `/usr/bin/python3` rather than Xcode's
   embedded interpreter.
-- Creator Studio test suite passes all 37 tests. The FFmpeg assembly test now
+- Creator Studio test suite passes all 38 tests. The FFmpeg assembly test now
   uses a portable generated audio tone instead of the unavailable Flite filter.
 - Applied the isolated `creator_*` schema to the active `creator-studio` Supabase
   project with row-level security enabled on every table.
@@ -33,15 +33,11 @@ while keeping source code in GitHub and the dashboard on Netlify.
 
 ## Verified locally
 
-`GET http://127.0.0.1:8000/api/studio/pipeline` returned a live sanitized pipeline
-snapshot while the worker was running after local authentication bootstrap. The
-Creator Studio test suite now passes 37 tests with one expected skip. The local
-generation API returned `401` without the owner credential and `200` with the
-bootstrapped owner cookie. The generation page and JavaScript assets returned
-`200`.
-An unauthenticated API request returned `401`; loading the local dashboard first
-set the owner cookie and the same request returned `200`. The worker is currently
-running manually on port 8000.
+The running local worker returned a sanitized pipeline snapshot. For generation,
+an unauthenticated request returned `401`, and the owner-cookie request returned
+`200`. The generation page and its JavaScript and CSS assets returned `200`. The
+combined Creator Studio suite passes 38/38 tests with no skips, including a
+decoded 30-second FFmpeg export with audio and captions.
 
 ## Known limitations
 
@@ -127,10 +123,11 @@ job or remote persistence.
 
 All three have audio, source manifests and caption sidecars and decoded without an
 FFmpeg error. Visual spot checks found action footage aligned to the topic in the
-sampled frames. The Facebook footage uses a close crop with large empty letterbox
-areas; Instagram's sampled frame has motion blur. Full narrative quality,
-caption-by-caption timing and continuity still need owner review. Manifests record
-`serviceCostUSD: 0`; paid provider invoices were not independently verified.
+sampled frames. The Facebook film uses a close crop with large empty letterbox
+areas; the sampled Instagram frame has motion blur. Voice files and narration
+identity are recorded, but voice quality was not independently listened to here.
+Full narrative, caption timing and continuity still need owner review. Manifests
+record `serviceCostUSD: 0`; paid provider invoices were not independently verified.
 
 At the current configured allowance, each new 30-second three-scene video would
 reserve 165 Runway credits at ₹1 per credit (₹165) with local Mithi narration.
@@ -144,6 +141,6 @@ at `.runtime/import-backups/20261222T184243Z/pipeline.json`. The full suite pass
 38/38, including a decoded 30-second, 720×1280 MP4 with audio and captions made
 from technical test patterns. That fixture does not establish real narration or
 visual quality. No new film has been assessed for character continuity, action
-correspondence, voice quality, or visible defects. The next milestone after three
-real generation checks is private object storage and authenticated hosted
-previews.
+correspondence, voice quality, or visible defects. The next milestone is to
+configure the real generation channels and review their new outputs. Once those
+checks pass, add private object storage and authenticated hosted previews.
